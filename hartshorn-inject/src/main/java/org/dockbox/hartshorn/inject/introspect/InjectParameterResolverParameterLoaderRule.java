@@ -46,9 +46,9 @@ public class InjectParameterResolverParameterLoaderRule
     private final InjectParameterResolver parameterResolver;
 
     public InjectParameterResolverParameterLoaderRule(
-            InjectParameterResolver parameterResolver, InjectorConfiguration configuration) {
+            InjectParameterResolver parameterResolver, RequireInjectionPointRule requireRule) {
         this.parameterResolver = parameterResolver;
-        this.requireRule = new AnnotatedInjectionPointRequireRule(configuration);
+        this.requireRule = requireRule;
     }
 
     @Override

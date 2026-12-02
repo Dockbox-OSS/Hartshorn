@@ -49,10 +49,10 @@ import org.dockbox.hartshorn.util.ApplicationRuntimeException;
  */
 public abstract class AbstractComponentPopulationStrategy implements ComponentPopulationStrategy {
 
-    private final Set<RequireInjectionPointRule> requiresComponentRules;
+    private final RequireInjectionPointRule requiresComponentRule;
 
-    protected AbstractComponentPopulationStrategy(Set<RequireInjectionPointRule> requiresComponentRules) {
-        this.requiresComponentRules = requiresComponentRules;
+    protected AbstractComponentPopulationStrategy(RequireInjectionPointRule requiresComponentRule) {
+        this.requiresComponentRule = requiresComponentRule;
     }
 
     @Override
@@ -90,7 +90,7 @@ public abstract class AbstractComponentPopulationStrategy implements ComponentPo
             try {
                 object = this.resolveInjectedObject(point, context);
             } catch (ApplicationException | ApplicationRuntimeException e) {
-                if (this.shouldRequire(point)) {
+                if (this.requiresComponentRule.isRequired(point)) {
                     throw new ComponentResolutionException(
                             "Could not resolve value for injection point "
                                     + point.injectionPoint().qualifiedName(),
@@ -101,7 +101,7 @@ public abstract class AbstractComponentPopulationStrategy implements ComponentPo
                 }
             }
 
-            if (object == null && this.shouldRequire(point)) {
+            if (object == null && this.requiresComponentRule.isRequired(point)) {
                 throw new ComponentRequiredException("Injection point "
                         + point.injectionPoint().qualifiedName() + " is required, but could not be provided");
             }
@@ -135,18 +135,4 @@ public abstract class AbstractComponentPopulationStrategy implements ComponentPo
      */
     protected abstract Object resolveInjectedObject(InjectionPoint injectionPoint, PopulateComponentContext<?> context)
             throws ApplicationException, ApplicationRuntimeException;
-
-    /**
-     * Indicates whether the given injection point should be required. This is determined by the
-     * active {@link RequireInjectionPointRule}s.
-     *
-     * @param injectionPoint the injection point to check
-     *
-     * @return {@code true} if the injection point should be required, {@code false} otherwise
-     */
-    protected boolean shouldRequire(InjectionPoint injectionPoint) {
-        return this.requiresComponentRules.stream()
-                .map(rule -> rule.isRequired(injectionPoint))
-                .reduce(true, Boolean::logicalAnd);
-    }
 }

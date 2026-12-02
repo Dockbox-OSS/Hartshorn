@@ -1,5 +1,5 @@
 /*
- * Copyright 2019-2025 the original author or authors.
+ * Copyright 2019-2026 the original author or authors.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -16,8 +16,10 @@
 
 package org.dockbox.hartshorn.inject;
 
+import org.dockbox.hartshorn.inject.targets.AnnotatedInjectionPointRequireRule;
 import org.dockbox.hartshorn.inject.targets.ComponentInjectionPoint;
 import org.dockbox.hartshorn.inject.targets.ComponentInjectionPointsResolver;
+import org.dockbox.hartshorn.inject.targets.RequireInjectionPointRule;
 import org.dockbox.hartshorn.properties.PropertyRegistry;
 import org.dockbox.hartshorn.proxy.ProxyOrchestrator;
 import org.dockbox.hartshorn.util.introspect.Introspector;
@@ -77,6 +79,14 @@ public interface InjectorEnvironment {
      * @return The injector configuration
      */
     InjectorConfiguration configuration();
+
+    /**
+     * Gets the default rule for determining whether injection points are required.
+     * Implementations can override this method to supply a shared or customized rule.
+     *
+     * @return the default injection point requirement rule
+     */
+    RequireInjectionPointRule requireInjectionPointRule();
 
     /**
      * Gets the {@link PropertyRegistry} for the current environment. The property registry is

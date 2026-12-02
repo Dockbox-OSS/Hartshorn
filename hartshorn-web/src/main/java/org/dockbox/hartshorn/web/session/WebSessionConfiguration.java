@@ -26,9 +26,7 @@ import org.dockbox.hartshorn.inject.annotations.configuration.Scoped;
 import org.dockbox.hartshorn.inject.annotations.configuration.Singleton;
 import org.dockbox.hartshorn.inject.condition.support.RequiresAbsentBinding;
 import org.dockbox.hartshorn.inject.condition.support.RequiresProperty;
-import org.dockbox.hartshorn.inject.targets.AnnotatedInjectionPointRequireRule;
 import org.dockbox.hartshorn.inject.targets.InjectionPoint;
-import org.dockbox.hartshorn.inject.targets.RequireInjectionPointRule;
 import org.dockbox.hartshorn.launchpad.condition.RequiresActivator;
 import org.dockbox.hartshorn.sessions.*;
 import org.dockbox.hartshorn.sessions.expiration.AbsoluteSessionExpirationPolicy;
@@ -52,6 +50,7 @@ public class WebSessionConfiguration {
     private static final String SESSION_ID_SECURE_RANDOM = "hartshorn.web.session.secure-random";
 
     @Singleton
+    @SupportPriority
     @RequiresProperty(name = "hartshorn.web.session.codec", withValue = "long")
     public SessionIdCodec<?> longSessionIdCodec(
             @Named(SESSION_ID_SECURE_RANDOM) SecureRandom secureRandom
@@ -60,12 +59,14 @@ public class WebSessionConfiguration {
     }
 
     @Singleton
+    @SupportPriority
     @RequiresProperty(name = "hartshorn.web.session.codec", withValue = "uuid", matchIfMissing = true)
     public SessionIdCodec<?> uuidSessionIdCodec() {
         return new UUIDSessionIdCodec();
     }
 
     @Singleton
+    @SupportPriority
     @RequiresProperty(name = "hartshorn.web.session.transport", withValue = "header", matchIfMissing = true)
     public WebSessionIdTransport headerSessionIdTransport(
             SessionIdCodec<?> codec,
@@ -155,10 +156,11 @@ public class WebSessionConfiguration {
             InjectorEnvironment environment,
             @Required(false) InjectionPoint injectionPoint
     ) {
-        // TODO: Revise hardcoded rule, should be able to do this centrally.
-        RequireInjectionPointRule rule = new AnnotatedInjectionPointRequireRule(environment.configuration());
-        boolean required = rule.isRequired(injectionPoint);
-        if (required) return context.require();
-        else return context.find().orNull();
+        if (injectionPoint != null && environment.requireInjectionPointRule().isRequired(injectionPoint)) {
+            return context.require();
+        }
+        else {
+            return context.find().orNull();
+        }
     }
 }

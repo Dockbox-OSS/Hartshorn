@@ -20,7 +20,6 @@ import org.dockbox.hartshorn.inject.ComponentKey;
 import org.dockbox.hartshorn.inject.ComponentRequestContext;
 import org.dockbox.hartshorn.inject.InjectionCapableApplication;
 import org.dockbox.hartshorn.inject.populate.ComponentRequiredException;
-import org.dockbox.hartshorn.inject.targets.AnnotatedInjectionPointRequireRule;
 import org.dockbox.hartshorn.inject.targets.InjectionPoint;
 import org.dockbox.hartshorn.inject.targets.RequireInjectionPointRule;
 import org.dockbox.hartshorn.util.introspect.util.RuleBasedParameterLoader;
@@ -46,14 +45,16 @@ public class ExecutableElementContextParameterLoader
     private final InjectionCapableApplication application;
 
     public ExecutableElementContextParameterLoader(InjectionCapableApplication application) {
+        this(application, application.environment().requireInjectionPointRule());
+    }
+
+    public ExecutableElementContextParameterLoader(
+            InjectionCapableApplication application, RequireInjectionPointRule requireRule) {
         super(ApplicationBoundParameterLoaderContext.class);
         this.application = application;
-        this.requireRule =
-                new AnnotatedInjectionPointRequireRule(application.environment().configuration());
-        this.add(new ContextParameterLoaderRule(
-                application, application.environment().configuration()));
-        this.add(new PropertyParameterLoaderRule(
-                application.defaultProvider(), application.environment().configuration()));
+        this.requireRule = requireRule;
+        this.add(new ContextParameterLoaderRule(application, requireRule));
+        this.add(new PropertyParameterLoaderRule(application.defaultProvider(), requireRule));
         this.add(new ScopeParameterLoaderRule());
     }
 

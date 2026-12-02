@@ -19,6 +19,7 @@ package org.dockbox.hartshorn.inject.introspect;
 import org.dockbox.hartshorn.context.Context;
 import org.dockbox.hartshorn.inject.InjectorConfiguration;
 import org.dockbox.hartshorn.inject.populate.InjectContextParameterResolver;
+import org.dockbox.hartshorn.inject.targets.RequireInjectionPointRule;
 import org.dockbox.hartshorn.util.introspect.util.ParameterLoaderRule;
 
 /**
@@ -30,7 +31,7 @@ import org.dockbox.hartshorn.util.introspect.util.ParameterLoaderRule;
  */
 public class ContextParameterLoaderRule extends InjectParameterResolverParameterLoaderRule {
 
-    public ContextParameterLoaderRule(Context sourceContext, InjectorConfiguration configuration) {
-        super(new InjectContextParameterResolver(sourceContext), configuration);
+    public ContextParameterLoaderRule(Context sourceContext, RequireInjectionPointRule requireRule) {
+        super(new InjectContextParameterResolver(sourceContext), requireRule);
     }
 }
