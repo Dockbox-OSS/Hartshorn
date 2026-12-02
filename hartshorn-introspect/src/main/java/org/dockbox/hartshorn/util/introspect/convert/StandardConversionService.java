@@ -16,44 +16,18 @@
 
 package org.dockbox.hartshorn.util.introspect.convert;
 
-import java.util.Optional;
-import java.util.UUID;
 import org.dockbox.hartshorn.context.Context;
 import org.dockbox.hartshorn.util.introspect.Introspector;
 import org.dockbox.hartshorn.util.introspect.TypeParameterList;
-import org.dockbox.hartshorn.util.introspect.convert.support.ArrayDefaultValueProviderFactory;
-import org.dockbox.hartshorn.util.introspect.convert.support.ArrayToCollectionConverterFactory;
-import org.dockbox.hartshorn.util.introspect.convert.support.ArrayToObjectConverter;
-import org.dockbox.hartshorn.util.introspect.convert.support.CollectionDefaultValueProviderFactory;
-import org.dockbox.hartshorn.util.introspect.convert.support.CollectionToArrayConverter;
-import org.dockbox.hartshorn.util.introspect.convert.support.CollectionToCollectionConverterFactory;
-import org.dockbox.hartshorn.util.introspect.convert.support.CollectionToObjectConverter;
-import org.dockbox.hartshorn.util.introspect.convert.support.ObjectToArrayConverter;
-import org.dockbox.hartshorn.util.introspect.convert.support.ObjectToCollectionConverterFactory;
-import org.dockbox.hartshorn.util.introspect.convert.support.ObjectToOptionConverter;
-import org.dockbox.hartshorn.util.introspect.convert.support.ObjectToOptionalConverter;
-import org.dockbox.hartshorn.util.introspect.convert.support.ObjectToStringConverter;
-import org.dockbox.hartshorn.util.introspect.convert.support.ObjectToVoidConverter;
-import org.dockbox.hartshorn.util.introspect.convert.support.OptionToCollectionConverterFactory;
-import org.dockbox.hartshorn.util.introspect.convert.support.OptionToObjectConverterFactory;
-import org.dockbox.hartshorn.util.introspect.convert.support.OptionToOptionalConverter;
-import org.dockbox.hartshorn.util.introspect.convert.support.OptionalToCollectionConverterFactory;
-import org.dockbox.hartshorn.util.introspect.convert.support.OptionalToObjectConverter;
-import org.dockbox.hartshorn.util.introspect.convert.support.OptionalToOptionConverter;
-import org.dockbox.hartshorn.util.introspect.convert.support.PrimitiveWrapperConverter;
-import org.dockbox.hartshorn.util.introspect.convert.support.StringToArrayConverter;
-import org.dockbox.hartshorn.util.introspect.convert.support.StringToBooleanConverter;
-import org.dockbox.hartshorn.util.introspect.convert.support.StringToCharacterConverter;
-import org.dockbox.hartshorn.util.introspect.convert.support.StringToClassConverterFactory;
-import org.dockbox.hartshorn.util.introspect.convert.support.StringToEnumConverterFactory;
-import org.dockbox.hartshorn.util.introspect.convert.support.StringToNumberConverterFactory;
-import org.dockbox.hartshorn.util.introspect.convert.support.StringToPrimitiveConverterFactory;
-import org.dockbox.hartshorn.util.introspect.convert.support.StringToTypeViewConverterFactory;
-import org.dockbox.hartshorn.util.introspect.convert.support.StringToUUIDConverter;
+import org.dockbox.hartshorn.util.introspect.convert.support.*;
 import org.dockbox.hartshorn.util.introspect.view.TypeParameterView;
 import org.dockbox.hartshorn.util.introspect.view.TypeView;
 import org.dockbox.hartshorn.util.option.Option;
 import org.dockbox.hartshorn.util.types.TypeUtils;
+
+import java.time.Duration;
+import java.util.Optional;
+import java.util.UUID;
 
 /**
  * Standard implementation of {@link ConversionService} and {@link ConverterRegistry}. The registry
@@ -322,6 +296,7 @@ public class StandardConversionService implements ConversionService, ConverterRe
         registry.addConverter(String.class, UUID.class, new StringToUUIDConverter());
         registry.addConverter(String.class, Boolean.class, new StringToBooleanConverter());
         registry.addConverter(Object.class, String.class, new ObjectToStringConverter());
+        registry.addConverter(String.class, Duration.class, new StringToDurationConverter());
 
         registry.addConverterFactory(String.class, new StringToEnumConverterFactory());
         registry.addConverterFactory(String.class, new StringToNumberConverterFactory());

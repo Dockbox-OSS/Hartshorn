@@ -30,6 +30,10 @@
       <artifactId>hartshorn-launchpad</artifactId>
     </dependency>
     <dependency>
+      <groupId>org.dockbox.hartshorn</groupId>
+      <artifactId>hartshorn-sessions</artifactId>
+    </dependency>
+    <dependency>
       <groupId>jakarta.servlet</groupId>
       <artifactId>jakarta.servlet-api</artifactId>
     </dependency>

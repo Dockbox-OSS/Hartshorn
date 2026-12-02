@@ -17,6 +17,9 @@
 package org.dockbox.hartshorn.web.message;
 
 import jakarta.servlet.http.HttpServletRequest;
+import org.dockbox.hartshorn.util.option.Option;
+import org.dockbox.hartshorn.web.session.WebSessionContext;
+
 import java.util.Map;
 
 /**
@@ -30,6 +33,7 @@ import java.util.Map;
 public class RequestAttributes {
 
     public static final String REQUEST_PATH_PARAMETERS = "hartshorn.web.request.path.parameters";
+    public static final String REQUEST_SESSION = "hartshorn.web.request.session";
 
     /**
      * Collects any path parameters defined for the given request. If the attribute was not set, an
@@ -49,13 +53,14 @@ public class RequestAttributes {
     }
 
     /**
-     * Adds the given request parameters to the given request under the
-     * {@value #REQUEST_PATH_PARAMETERS} attribute.
+     * Resolves the {@link WebSessionContext} for the given request.
      *
-     * @param request the request to add the attribute to
-     * @param parameters the parameters to set as value for the attribute
+     * @param request the request to resolve the session context for
+     * @return the session context
      */
-    public static void setPathParameters(HttpServletRequest request, Map<String, String> parameters) {
-        request.setAttribute(REQUEST_PATH_PARAMETERS, parameters);
+    public static WebSessionContext sessionContext(HttpServletRequest request) {
+        return Option.of(request.getAttribute(REQUEST_SESSION))
+                .ofType(WebSessionContext.class)
+                .orElseThrow(() -> new IllegalStateException("No session found for request, was it not attached in filter?"));
     }
 }
