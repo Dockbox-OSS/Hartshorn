@@ -37,8 +37,10 @@ import org.dockbox.hartshorn.inject.component.ApplicationMainComponentContainer;
 import org.dockbox.hartshorn.inject.component.ComponentRegistry;
 import org.dockbox.hartshorn.inject.condition.ConditionMatcher;
 import org.dockbox.hartshorn.inject.environment.DefaultProxyOrchestratorLoader;
+import org.dockbox.hartshorn.inject.targets.AnnotatedInjectionPointRequireRule;
 import org.dockbox.hartshorn.inject.targets.ComponentInjectionPointsResolver;
 import org.dockbox.hartshorn.inject.targets.MethodsAndFieldsInjectionPointResolver;
+import org.dockbox.hartshorn.inject.targets.RequireInjectionPointRule;
 import org.dockbox.hartshorn.launchpad.ApplicationContext;
 import org.dockbox.hartshorn.launchpad.DelegatingApplicationContext;
 import org.dockbox.hartshorn.launchpad.HartshornApplication;
@@ -124,6 +126,7 @@ public final class ConfigurableApplicationEnvironment
     private final PropertyRegistry propertyRegistry;
     private final ComponentRegistry componentRegistry;
     private final InjectorConfiguration injectorConfiguration;
+    private final RequireInjectionPointRule requireInjectionPointRule;
     private final boolean isBuildEnvironment;
 
     private ApplicationContext applicationContext;
@@ -174,6 +177,8 @@ public final class ConfigurableApplicationEnvironment
             isBuildEnvironment = false;
         }
         this.isBuildEnvironment = isBuildEnvironment;
+        this.requireInjectionPointRule =
+                this.configure(environmentInitializerContext, configurer.requireInjectionPointRule);
 
         if (!this.isBuildEnvironment && this.injectorConfiguration.bannerEnabled()) {
             this.printBanner(mainClass);
@@ -210,6 +215,11 @@ public final class ConfigurableApplicationEnvironment
     @Override
     public ComponentInjectionPointsResolver injectionPointsResolver() {
         return this.injectionPointsResolver;
+    }
+
+    @Override
+    public RequireInjectionPointRule requireInjectionPointRule() {
+        return this.requireInjectionPointRule;
     }
 
     private <T> T configure(T instance) {
@@ -462,6 +472,10 @@ public final class ConfigurableApplicationEnvironment
         private ContextualInitializer<ApplicationEnvironment, ComponentInjectionPointsResolver>
                 injectionPointsResolver = ContextualInitializer.defer(
                         () -> MethodsAndFieldsInjectionPointResolver.create(Customizer.useDefaults()));
+
+        private ContextualInitializer<ApplicationEnvironment, ? extends RequireInjectionPointRule>
+                requireInjectionPointRule = ContextualInitializer.of(
+                        environment -> new AnnotatedInjectionPointRequireRule(environment.configuration()));
 
         private ContextualInitializer<ApplicationEnvironment, ComponentKeyResolver> componentKeyResolver =
                 ContextualInitializer.of(StandardAnnotationComponentKeyResolver::new);
@@ -780,6 +794,29 @@ public final class ConfigurableApplicationEnvironment
                 ContextualInitializer<ApplicationEnvironment, ComponentInjectionPointsResolver>
                         injectionPointsResolver) {
             this.injectionPointsResolver = injectionPointsResolver;
+            return this;
+        }
+
+        /**
+         * Sets the default rule shared by injection services in this environment.
+         *
+         * @param rule the rule to share
+         * @return the current {@link Configurer} instance
+         */
+        public Configurer requireInjectionPointRule(RequireInjectionPointRule rule) {
+            return this.requireInjectionPointRuleInitializer(ContextualInitializer.of(rule));
+        }
+
+        /**
+         * Sets the initializer for the default rule. It runs after injector configuration is
+         * available and before application context creation.
+         *
+         * @param initializer the initializer for the rule to share
+         * @return the current {@link Configurer} instance
+         */
+        public Configurer requireInjectionPointRuleInitializer(
+                ContextualInitializer<ApplicationEnvironment, ? extends RequireInjectionPointRule> initializer) {
+            this.requireInjectionPointRule = initializer;
             return this;
         }
 
