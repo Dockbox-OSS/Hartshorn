@@ -16,10 +16,9 @@
 
 package test.org.dockbox.hartshorn.sessions;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertSame;
-import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
+import static org.dockbox.hartshorn.test.HartshornAssertions.assertThat;
 
 import java.time.Clock;
 import java.time.Duration;
@@ -33,6 +32,7 @@ import org.dockbox.hartshorn.sessions.InMemorySessionRepository;
 import org.dockbox.hartshorn.sessions.Session;
 import org.dockbox.hartshorn.sessions.SessionId;
 import org.dockbox.hartshorn.sessions.SessionLifecycleListener;
+import org.dockbox.hartshorn.sessions.SessionManager;
 import org.dockbox.hartshorn.sessions.StandardSessionFactory;
 import org.dockbox.hartshorn.sessions.StandardSessionManager;
 import org.dockbox.hartshorn.sessions.expiration.IdleSessionExpirationPolicy;
@@ -71,13 +71,13 @@ class StandardSessionManagerTest {
     void createsAndStoresSessionWithInitialExpiration() {
         Session session = this.manager.create();
 
-        assertEquals(new LongSessionId(1), session.id());
-        assertEquals(START, session.createdAt());
-        assertEquals(START.plus(TIMEOUT), session.expiresAt().orNull());
-        assertSame(session, this.repository.find(session.id()).orNull());
-        assertEquals(List.of("expirationChanged", "created"), this.listener.events);
-        assertSame(session, this.listener.lastSession);
-        assertNull(this.listener.previousExpiration);
+        assertThat(session.id()).isEqualTo(new LongSessionId(1));
+        assertThat(session.createdAt()).isEqualTo(START);
+        assertThat(session.expiresAt()).contains(START.plus(TIMEOUT));
+        assertThat(this.repository.find(session.id())).value().isSameAs(session);
+        assertThat(this.listener.events).contains("expirationChanged", "created");
+        assertThat(this.listener.lastSession).isSameAs(session);
+        assertThat(this.listener.previousExpiration).isNull();
     }
 
     @Test
@@ -86,17 +86,17 @@ class StandardSessionManagerTest {
         this.listener.events.clear();
         this.now = START.plusSeconds(60);
 
-        assertSame(session, this.manager.find(session.id()).orNull());
-        assertEquals(START, session.lastAccessedAt());
-        assertEquals(START.plus(TIMEOUT), session.expiresAt().orNull());
-        assertEquals(List.of(), this.listener.events);
+        assertThat(this.manager.find(session.id())).value().isSameAs(session);
+        assertThat(session.lastAccessedAt()).isEqualTo(START);
+        assertThat(session.expiresAt()).contains(START.plus(TIMEOUT));
+        assertThat(this.listener.events).isEmpty();
 
-        assertSame(session, this.manager.access(session.id()).orNull());
-        assertEquals(this.now, session.lastAccessedAt());
-        assertEquals(this.now.plus(TIMEOUT), session.expiresAt().orNull());
-        assertEquals(START.plus(TIMEOUT), this.listener.previousExpiration);
-        assertEquals(List.of("expirationChanged", "accessed"), this.listener.events);
-        assertSame(session, this.listener.lastSession);
+        assertThat(this.manager.access(session.id())).value().isSameAs(session);
+        assertThat(session.lastAccessedAt()).isEqualTo(this.now);
+        assertThat(session.expiresAt()).contains(this.now.plus(TIMEOUT));
+        assertThat(this.listener.previousExpiration).isEqualTo(START.plus(TIMEOUT));
+        assertThat(this.listener.events).containsExactly("expirationChanged", "accessed");
+        assertThat(this.listener.lastSession).isSameAs(session);
     }
 
     @Test
@@ -105,11 +105,11 @@ class StandardSessionManagerTest {
         this.listener.events.clear();
         this.now = START.plus(TIMEOUT);
 
-        assertNull(this.manager.find(session.id()).orNull());
-        assertNull(this.repository.find(session.id()).orNull());
-        assertNull(this.manager.find(session.id()).orNull());
-        assertEquals(List.of("invalidated", "expired"), this.listener.events);
-        assertSame(session, this.listener.lastSession);
+        assertThat(this.manager.find(session.id())).absent();
+        assertThat(this.repository.find(session.id())).absent();
+        assertThat(this.manager.find(session.id())).absent();
+        assertThat(this.listener.events).containsExactly("invalidated", "expired");
+        assertThat(this.listener.lastSession).isSameAs(session);
     }
 
     @Test
@@ -118,10 +118,10 @@ class StandardSessionManagerTest {
         this.listener.events.clear();
         this.now = START.plus(TIMEOUT).plusSeconds(1);
 
-        assertNull(this.manager.access(session.id()).orNull());
-        assertNull(this.repository.find(session.id()).orNull());
-        assertEquals(START, session.lastAccessedAt());
-        assertEquals(List.of("invalidated", "expired"), this.listener.events);
+        assertThat(this.manager.access(session.id())).absent();
+        assertThat(this.repository.find(session.id())).absent();
+        assertThat(session.lastAccessedAt()).isEqualTo(START);
+        assertThat(this.listener.events).containsExactly("invalidated", "expired");
     }
 
     @Test
@@ -132,13 +132,13 @@ class StandardSessionManagerTest {
 
         SessionId newId = this.manager.rotate(session);
 
-        assertEquals(new LongSessionId(2), newId);
-        assertEquals(newId, session.id());
-        assertNull(this.manager.find(previousId).orNull());
-        assertSame(session, this.manager.find(newId).orNull());
-        assertEquals(List.of("rotated"), this.listener.events);
-        assertEquals(previousId, this.listener.previousId);
-        assertSame(session, this.listener.lastSession);
+        assertThat(newId).isEqualTo(new LongSessionId(2));
+        assertThat(session.id()).isEqualTo(newId);
+        assertThat(this.manager.find(previousId)).absent();
+        assertThat(this.manager.find(newId)).value().isSameAs(session);
+        assertThat(this.listener.events).containsExactly("rotated");
+        assertThat(this.listener.previousId).isEqualTo(previousId);
+        assertThat(this.listener.lastSession).isSameAs(session);
     }
 
     @Test
@@ -147,9 +147,9 @@ class StandardSessionManagerTest {
         SessionId previousId = session.id();
         this.now = START.plus(TIMEOUT);
 
-        assertThrows(IllegalStateException.class, () -> this.manager.rotate(session));
-        assertEquals(previousId, session.id());
-        assertNull(this.repository.find(previousId).orNull());
+        assertThatExceptionOfType(IllegalStateException.class).isThrownBy(() -> this.manager.rotate(session));
+        assertThat(session.id()).isEqualTo(previousId);
+        assertThat(this.repository.find(previousId)).absent();
     }
 
     @Test
@@ -160,9 +160,9 @@ class StandardSessionManagerTest {
         this.manager.invalidate(session.id());
         this.manager.invalidate(session.id());
 
-        assertNull(this.repository.find(session.id()).orNull());
-        assertEquals(List.of("invalidated"), this.listener.events);
-        assertSame(session, this.listener.lastSession);
+        assertThat(this.repository.find(session.id())).absent();
+        assertThat(this.listener.events).containsExactly("invalidated");
+        assertThat(this.listener.lastSession).isSameAs(session);
     }
 
     @Test
@@ -170,19 +170,19 @@ class StandardSessionManagerTest {
         this.manager.removeListener(this.listener);
         this.manager.create();
 
-        assertEquals(List.of(), this.listener.events);
+        assertThat(this.listener.events).isEmpty();
     }
 
     @Test
     void sessionWithoutExpirationRemainsAccessible() {
-        StandardSessionManager manager = new StandardSessionManager(
+        SessionManager manager = new StandardSessionManager(
                 this.repository, this.factory, () -> new LongSessionId(1), session -> Option.empty(), this.clock);
         Session session = manager.create();
         this.now = START.plus(Duration.ofDays(1));
 
-        assertSame(session, manager.access(session.id()).orNull());
-        assertEquals(this.now, session.lastAccessedAt());
-        assertNull(session.expiresAt().orNull());
+        assertThat(manager.access(session.id())).value().isSameAs(session);
+        assertThat(session.lastAccessedAt()).isEqualTo(this.now);
+        assertThat(session.expiresAt()).absent();
     }
 
     private static class RecordingListener implements SessionLifecycleListener {

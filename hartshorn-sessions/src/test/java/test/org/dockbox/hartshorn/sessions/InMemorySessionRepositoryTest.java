@@ -16,12 +16,9 @@
 
 package test.org.dockbox.hartshorn.sessions;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertSame;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
+import static org.dockbox.hartshorn.test.HartshornAssertions.assertThat;
 
 import java.time.Instant;
 import org.dockbox.hartshorn.sessions.InMemorySessionRepository;
@@ -41,10 +38,10 @@ class InMemorySessionRepositoryTest {
 
     @Test
     void savesAndFindsSessionByValueEqualId() {
-        assertNull(this.repository.find(this.originalId).orNull());
-        assertSame(this.session, this.repository.save(this.session));
-        assertSame(this.session, this.repository.save(this.session));
-        assertSame(this.session, this.repository.find(new LongSessionId(1)).orNull());
+        assertThat(this.repository.find(this.originalId)).absent();
+        assertThat(this.repository.save(this.session)).isSameAs(this.session);
+        assertThat(this.repository.save(this.session)).isSameAs(this.session);
+        assertThat(this.repository.find(new LongSessionId(1))).value().isSameAs(this.session);
     }
 
     @Test
@@ -52,20 +49,20 @@ class InMemorySessionRepositoryTest {
         this.repository.save(this.session);
         Session duplicate = this.factory.create(new LongSessionId(1), Instant.EPOCH);
 
-        assertThrows(SessionIdConflictException.class, () -> this.repository.save(duplicate));
-        assertSame(this.session, this.repository.find(this.originalId).orNull());
-        assertFalse(this.repository.delete(duplicate));
+        assertThatExceptionOfType(SessionIdConflictException.class).isThrownBy(() -> this.repository.save(duplicate));
+        assertThat(this.repository.find(this.originalId)).value().isSameAs(this.session);
+        assertThat(this.repository.delete(duplicate)).isFalse();
     }
 
     @Test
     void rotatingMovesSessionToNewId() {
         this.repository.save(this.session);
 
-        assertEquals(this.newId, this.repository.rotate(this.session, this.newId));
-        assertEquals(this.newId, this.session.id());
-        assertNull(this.repository.find(this.originalId).orNull());
-        assertSame(this.session, this.repository.find(this.newId).orNull());
-        assertSame(this.session, this.repository.save(this.session));
+        assertThat(this.repository.rotate(this.session, this.newId)).isEqualTo(this.newId);
+        assertThat(this.session.id()).isEqualTo(this.newId);
+        assertThat(this.repository.find(this.originalId)).absent();
+        assertThat(this.repository.find(this.newId)).value().isSameAs(this.session);
+        assertThat(this.repository.save(this.session)).isSameAs(this.session);
     }
 
     @Test
@@ -74,17 +71,19 @@ class InMemorySessionRepositoryTest {
         this.repository.save(this.session);
         this.repository.save(other);
 
-        assertThrows(SessionIdConflictException.class, () -> this.repository.rotate(this.session, this.newId));
-        assertEquals(this.originalId, this.session.id());
-        assertSame(this.session, this.repository.find(this.originalId).orNull());
-        assertSame(other, this.repository.find(this.newId).orNull());
+        assertThatExceptionOfType(SessionIdConflictException.class)
+                .isThrownBy(() -> this.repository.rotate(this.session, this.newId));
+        assertThat(this.session.id()).isEqualTo(this.originalId);
+        assertThat(this.repository.find(this.originalId)).value().isSameAs(this.session);
+        assertThat(this.repository.find(this.newId)).value().isSameAs(other);
     }
 
     @Test
     void rejectsRotationForUnregisteredSession() {
-        assertThrows(IllegalStateException.class, () -> this.repository.rotate(this.session, this.newId));
-        assertEquals(this.originalId, this.session.id());
-        assertNull(this.repository.find(this.newId).orNull());
+        assertThatExceptionOfType(IllegalStateException.class)
+                .isThrownBy(() -> this.repository.rotate(this.session, this.newId));
+        assertThat(this.session.id()).isEqualTo(this.originalId);
+        assertThat(this.repository.find(this.newId)).absent();
     }
 
     @Test
@@ -92,20 +91,20 @@ class InMemorySessionRepositoryTest {
         this.repository.save(this.session);
         this.session.rotate(this.newId);
 
-        assertThrows(IllegalStateException.class, () -> this.repository.save(this.session));
-        assertSame(this.session, this.repository.find(this.originalId).orNull());
-        assertNull(this.repository.find(this.newId).orNull());
+        assertThatExceptionOfType(IllegalStateException.class).isThrownBy(() -> this.repository.save(this.session));
+        assertThat(this.repository.find(this.originalId)).value().isSameAs(this.session);
+        assertThat(this.repository.find(this.newId)).absent();
     }
 
     @Test
     void deletingByIdOrSessionRemovesBothMappings() {
         this.repository.save(this.session);
-        assertTrue(this.repository.delete(this.originalId));
-        assertFalse(this.repository.delete(this.session));
+        assertThat(this.repository.delete(this.originalId)).isTrue();
+        assertThat(this.repository.delete(this.session)).isFalse();
 
         this.repository.save(this.session);
-        assertTrue(this.repository.delete(this.session));
-        assertFalse(this.repository.delete(this.originalId));
-        assertNull(this.repository.find(this.originalId).orNull());
+        assertThat(this.repository.delete(this.session)).isTrue();
+        assertThat(this.repository.delete(this.originalId)).isFalse();
+        assertThat(this.repository.find(this.originalId)).absent();
     }
 }

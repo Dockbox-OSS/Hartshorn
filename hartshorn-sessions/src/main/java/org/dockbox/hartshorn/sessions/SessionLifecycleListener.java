@@ -32,16 +32,14 @@ public interface SessionLifecycleListener {
      *
      * @param session The session that was created.
      */
-    default void onSessionCreated(Session session) {
-    }
+    default void onSessionCreated(Session session) {}
 
     /**
      * Called when a session is accessed.
      *
      * @param session The session that was accessed.
      */
-    default void onSessionAccessed(Session session) {
-    }
+    default void onSessionAccessed(Session session) {}
 
     /**
      * Called when a session is rotated.
@@ -49,27 +47,21 @@ public interface SessionLifecycleListener {
      * @param session The session that was rotated.
      * @param previousId The previous session id.
      */
-    default void onSessionRotated(
-            Session session,
-            SessionId previousId
-    ) {
-    }
+    default void onSessionRotated(Session session, SessionId previousId) {}
 
     /**
      * Called when a session is invalidated.
      *
      * @param session The session that was invalidated.
      */
-    default void onSessionInvalidated(Session session) {
-    }
+    default void onSessionInvalidated(Session session) {}
 
     /**
      * Called when a session expires.
      *
      * @param session The session that expired.
      */
-    default void onSessionExpired(Session session) {
-    }
+    default void onSessionExpired(Session session) {}
 
     /**
      * Called when a session expiration changes.
@@ -77,6 +69,5 @@ public interface SessionLifecycleListener {
      * @param session The session that had its expiration changed.
      * @param previousExpiration The previous expiration time.
      */
-    default void onSessionExpirationChanged(Session session, Instant previousExpiration) {
-    }
+    default void onSessionExpirationChanged(Session session, Instant previousExpiration) {}
 }

@@ -16,10 +16,9 @@
 
 package org.dockbox.hartshorn.sessions;
 
+import java.time.Instant;
 import org.dockbox.hartshorn.context.Context;
 import org.dockbox.hartshorn.util.option.Option;
-
-import java.time.Instant;
 
 /**
  * Sessions represent a user's interaction with an application. They are used to maintain state across multiple

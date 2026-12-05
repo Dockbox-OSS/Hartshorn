@@ -16,12 +16,11 @@
 
 package org.dockbox.hartshorn.sessions;
 
-import org.dockbox.hartshorn.util.option.Option;
-
 import java.time.Clock;
 import java.time.Instant;
 import java.util.HashSet;
 import java.util.Set;
+import org.dockbox.hartshorn.util.option.Option;
 
 /**
  * A standard implementation of the {@link SessionManager} interface, supporting concurrent access.
@@ -46,8 +45,7 @@ public class StandardSessionManager implements SessionManager {
             SessionFactory factory,
             SessionIdGenerationStrategy generationStrategy,
             SessionExpirationPolicy expirationPolicy,
-            Clock clock
-    ) {
+            Clock clock) {
         this.repository = repository;
         this.factory = factory;
         this.generationStrategy = generationStrategy;

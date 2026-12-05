@@ -16,9 +16,8 @@
 
 package org.dockbox.hartshorn.sessions;
 
-import org.dockbox.hartshorn.util.option.Option;
-
 import java.time.Instant;
+import org.dockbox.hartshorn.util.option.Option;
 
 /**
  * Determines the expiration timestamp of a session based on its current state.

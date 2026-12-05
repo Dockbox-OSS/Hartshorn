@@ -16,8 +16,8 @@
 
 package test.org.dockbox.hartshorn.sessions;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.dockbox.hartshorn.test.HartshornAssertions.assertThat;
 
 import java.time.Duration;
 import java.time.Instant;
@@ -36,10 +36,10 @@ class StandardSessionTest {
 
     @Test
     void factoryInitializesSessionWithoutExpiration() {
-        assertEquals(new LongSessionId(1), this.session.id());
-        assertEquals(CREATED_AT, this.session.createdAt());
-        assertEquals(CREATED_AT, this.session.lastAccessedAt());
-        assertNull(this.session.expiresAt().orNull());
+        assertThat(this.session.id()).isEqualTo(new LongSessionId(1));
+        assertThat(this.session.createdAt()).isEqualTo(CREATED_AT);
+        assertThat(this.session.lastAccessedAt()).isEqualTo(CREATED_AT);
+        assertThat(this.session.expiresAt()).absent();
     }
 
     @Test
@@ -48,18 +48,18 @@ class StandardSessionTest {
         this.session.touch(later);
         this.session.touch(CREATED_AT.plusSeconds(5));
 
-        assertEquals(later, this.session.lastAccessedAt());
-        assertEquals(CREATED_AT, this.session.createdAt());
+        assertThat(this.session.lastAccessedAt()).isEqualTo(later);
+        assertThat(this.session.createdAt()).isEqualTo(CREATED_AT);
     }
 
     @Test
     void expirationCanBeSetAndCleared() {
         Instant expiration = CREATED_AT.plusSeconds(30);
         this.session.expiresAt(expiration);
-        assertEquals(expiration, this.session.expiresAt().orNull());
+        assertThat(this.session.expiresAt()).contains(expiration);
 
         this.session.expiresAt(null);
-        assertNull(this.session.expiresAt().orNull());
+        assertThat(this.session.expiresAt()).absent();
     }
 
     @Test
@@ -68,13 +68,9 @@ class StandardSessionTest {
         this.session.touch(accessedAt);
         Duration timeout = Duration.ofSeconds(30);
 
-        assertEquals(
-                CREATED_AT.plus(timeout),
-                new AbsoluteSessionExpirationPolicy(timeout)
-                        .expiresAt(this.session)
-                        .orNull());
-        assertEquals(
-                accessedAt.plus(timeout),
-                new IdleSessionExpirationPolicy(timeout).expiresAt(this.session).orNull());
+        assertThat(new AbsoluteSessionExpirationPolicy(timeout).expiresAt(this.session))
+                .contains(CREATED_AT.plus(timeout));
+        assertThat(new IdleSessionExpirationPolicy(timeout).expiresAt(this.session))
+                .contains(accessedAt.plus(timeout));
     }
 }

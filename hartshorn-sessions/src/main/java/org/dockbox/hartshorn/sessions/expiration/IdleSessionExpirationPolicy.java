@@ -16,12 +16,11 @@
 
 package org.dockbox.hartshorn.sessions.expiration;
 
+import java.time.Duration;
+import java.time.Instant;
 import org.dockbox.hartshorn.sessions.Session;
 import org.dockbox.hartshorn.sessions.SessionExpirationPolicy;
 import org.dockbox.hartshorn.util.option.Option;
-
-import java.time.Duration;
-import java.time.Instant;
 
 /**
  * Expiration policy that expires a session after it has been idle for a given duration, counted from the
@@ -33,14 +32,10 @@ import java.time.Instant;
  *
  * @author Guus Lieben
  */
-public record IdleSessionExpirationPolicy(
-        Duration timeout
-) implements SessionExpirationPolicy {
+public record IdleSessionExpirationPolicy(Duration timeout) implements SessionExpirationPolicy {
 
     @Override
     public Option<Instant> expiresAt(Session session) {
-        return Option.of(
-                session.lastAccessedAt().plus(this.timeout)
-        );
+        return Option.of(session.lastAccessedAt().plus(this.timeout));
     }
 }

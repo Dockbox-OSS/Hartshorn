@@ -16,9 +16,8 @@
 
 package org.dockbox.hartshorn.sessions.id;
 
-import org.dockbox.hartshorn.sessions.SessionId;
-
 import java.util.UUID;
+import org.dockbox.hartshorn.sessions.SessionId;
 
 /**
  * Session identifier that uses a UUID value as its identifier.
@@ -29,5 +28,4 @@ import java.util.UUID;
  *
  * @author Guus Lieben
  */
-public record UUIDSessionId(UUID uuid) implements SessionId {
-}
+public record UUIDSessionId(UUID uuid) implements SessionId {}

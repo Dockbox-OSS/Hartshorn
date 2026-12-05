@@ -16,10 +16,9 @@
 
 package org.dockbox.hartshorn.sessions;
 
+import java.time.Instant;
 import org.dockbox.hartshorn.context.DefaultContext;
 import org.dockbox.hartshorn.util.option.Option;
-
-import java.time.Instant;
 
 /**
  * A standard implementation of the {@link Session} interface.

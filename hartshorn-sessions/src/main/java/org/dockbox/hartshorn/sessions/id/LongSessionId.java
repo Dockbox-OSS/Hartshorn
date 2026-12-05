@@ -27,5 +27,4 @@ import org.dockbox.hartshorn.sessions.SessionId;
  *
  * @author Guus Lieben
  */
-public record LongSessionId(long id) implements SessionId {
-}
+public record LongSessionId(long id) implements SessionId {}

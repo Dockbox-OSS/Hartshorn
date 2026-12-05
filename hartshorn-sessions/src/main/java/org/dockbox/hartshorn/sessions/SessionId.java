@@ -23,5 +23,4 @@ package org.dockbox.hartshorn.sessions;
  *
  * @author Guus Lieben
  */
-public interface SessionId {
-}
+public interface SessionId {}

@@ -47,9 +47,7 @@ public class InMemorySessionRepository implements SessionRepository {
             SessionId knownId = this.sessions.inverse().get(session);
             if (knownId != null) {
                 if (!knownId.equals(session.id())) {
-                    throw new IllegalStateException(
-                            "Session identifier was modified outside the repository"
-                    );
+                    throw new IllegalStateException("Session identifier was modified outside the repository");
                 }
                 return session;
             }
@@ -64,9 +62,7 @@ public class InMemorySessionRepository implements SessionRepository {
         synchronized (this.lock) {
             SessionId previousId = this.sessions.inverse().get(session);
             if (previousId == null) {
-                throw new IllegalStateException(
-                        "Cannot rotate an unregistered session"
-                );
+                throw new IllegalStateException("Cannot rotate an unregistered session");
             }
             requireUniqueId(newId);
             this.sessions.remove(previousId);
