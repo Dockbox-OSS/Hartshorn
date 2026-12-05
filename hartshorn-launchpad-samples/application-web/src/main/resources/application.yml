@@ -10,3 +10,10 @@ hartshorn:
     resources:
       static:
         path: /public
+    session:
+      codec: uuid
+      transport: header
+      header: X-Session-Id
+      expiration:
+        policy: idle
+        timeout: 30m

@@ -1,3 +1,4 @@
 org.dockbox.hartshorn.web.WebServerConfiguration
 org.dockbox.hartshorn.web.WebServerConfiguration$JacksonHttpMessageConverterConfiguration
 org.dockbox.hartshorn.web.WebServerTestConfiguration
+org.dockbox.hartshorn.web.session.WebSessionConfiguration

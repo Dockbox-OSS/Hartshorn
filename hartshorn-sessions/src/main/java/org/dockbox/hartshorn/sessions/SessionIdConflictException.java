@@ -16,6 +16,8 @@
 
 package org.dockbox.hartshorn.sessions;
 
+import org.dockbox.hartshorn.util.ApplicationRuntimeException;
+
 /**
  * Thrown when a session identifier is already in use.
  *
@@ -23,9 +25,9 @@ package org.dockbox.hartshorn.sessions;
  *
  * @author Guus Lieben
  */
-public class SessionIdConflictException extends IllegalStateException {
+public class SessionIdConflictException extends ApplicationRuntimeException {
 
     public SessionIdConflictException(SessionId newId) {
-        super("Session identifier is already in use");
+        super("Session identifier %s is already in use".formatted(newId));
     }
 }

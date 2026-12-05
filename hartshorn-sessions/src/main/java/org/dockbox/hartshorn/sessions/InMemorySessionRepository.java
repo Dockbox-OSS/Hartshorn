@@ -42,7 +42,7 @@ public class InMemorySessionRepository implements SessionRepository {
     }
 
     @Override
-    public Session save(Session session) {
+    public Session save(Session session) throws SessionIdConflictException {
         synchronized (this.lock) {
             SessionId knownId = this.sessions.inverse().get(session);
             if (knownId != null) {
@@ -51,20 +51,20 @@ public class InMemorySessionRepository implements SessionRepository {
                 }
                 return session;
             }
-            requireUniqueId(session.id());
+            this.requireUniqueId(session.id());
             this.sessions.put(session.id(), session);
             return session;
         }
     }
 
     @Override
-    public SessionId rotate(Session session, SessionId newId) {
+    public SessionId rotate(Session session, SessionId newId) throws SessionIdConflictException {
         synchronized (this.lock) {
             SessionId previousId = this.sessions.inverse().get(session);
             if (previousId == null) {
                 throw new IllegalStateException("Cannot rotate an unregistered session");
             }
-            requireUniqueId(newId);
+            this.requireUniqueId(newId);
             this.sessions.remove(previousId);
             session.rotate(newId);
             this.sessions.put(newId, session);
@@ -87,7 +87,7 @@ public class InMemorySessionRepository implements SessionRepository {
         }
     }
 
-    private void requireUniqueId(SessionId id) {
+    private void requireUniqueId(SessionId id) throws SessionIdConflictException {
         if (this.sessions.containsKey(id)) {
             throw new SessionIdConflictException(id);
         }

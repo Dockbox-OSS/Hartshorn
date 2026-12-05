@@ -1,0 +1,166 @@
+/*
+ * Copyright 2019-2026 the original author or authors.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * https://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package org.dockbox.hartshorn.web.session;
+
+import jakarta.servlet.Filter;
+import jakarta.servlet.http.HttpServletRequest;
+import org.dockbox.hartshorn.inject.InjectorEnvironment;
+import org.dockbox.hartshorn.inject.annotations.*;
+import org.dockbox.hartshorn.inject.annotations.configuration.Configuration;
+import org.dockbox.hartshorn.inject.annotations.configuration.Prototype;
+import org.dockbox.hartshorn.inject.annotations.configuration.Scoped;
+import org.dockbox.hartshorn.inject.annotations.configuration.Singleton;
+import org.dockbox.hartshorn.inject.condition.support.RequiresAbsentBinding;
+import org.dockbox.hartshorn.inject.condition.support.RequiresProperty;
+import org.dockbox.hartshorn.inject.targets.InjectionPoint;
+import org.dockbox.hartshorn.launchpad.condition.RequiresActivator;
+import org.dockbox.hartshorn.sessions.*;
+import org.dockbox.hartshorn.sessions.expiration.AbsoluteSessionExpirationPolicy;
+import org.dockbox.hartshorn.sessions.expiration.IdleSessionExpirationPolicy;
+import org.dockbox.hartshorn.web.UseWebServer;
+import org.dockbox.hartshorn.web.WebRequestScope;
+import org.dockbox.hartshorn.web.message.RequestAttributes;
+import org.dockbox.hartshorn.web.session.codec.LongSessionIdCodec;
+import org.dockbox.hartshorn.web.session.codec.SessionIdCodec;
+import org.dockbox.hartshorn.web.session.codec.UUIDSessionIdCodec;
+
+import java.security.NoSuchAlgorithmException;
+import java.security.SecureRandom;
+import java.time.Clock;
+import java.time.Duration;
+
+@Configuration
+@RequiresActivator(UseWebServer.class)
+public class WebSessionConfiguration {
+
+    private static final String SESSION_ID_SECURE_RANDOM = "hartshorn.web.session.secure-random";
+
+    @Singleton
+    @SupportPriority
+    @RequiresProperty(name = "hartshorn.web.session.codec", withValue = "long")
+    public SessionIdCodec<?> longSessionIdCodec(
+            @Named(SESSION_ID_SECURE_RANDOM) SecureRandom secureRandom
+    ) {
+        return new LongSessionIdCodec(secureRandom);
+    }
+
+    @Singleton
+    @SupportPriority
+    @RequiresProperty(name = "hartshorn.web.session.codec", withValue = "uuid", matchIfMissing = true)
+    public SessionIdCodec<?> uuidSessionIdCodec() {
+        return new UUIDSessionIdCodec();
+    }
+
+    @Singleton
+    @SupportPriority
+    @RequiresProperty(name = "hartshorn.web.session.transport", withValue = "header", matchIfMissing = true)
+    public WebSessionIdTransport headerSessionIdTransport(
+            SessionIdCodec<?> codec,
+            @PropertyValue(name = "hartshorn.web.session.header", defaultValue = "X-Session-Id") String headerName
+    ) {
+        return new HttpHeaderWebSessionIdTransport(headerName, codec);
+    }
+
+    @Singleton
+    @SupportPriority
+    public SessionManager sessionManager (
+            SessionRepository repository,
+            SessionFactory factory,
+            SessionIdCodec<?> codec,
+            SessionExpirationPolicy expirationPolicy,
+            Clock clock
+    ) {
+        return new StandardSessionManager(repository, factory, codec.generationStrategy(), expirationPolicy, clock);
+    }
+
+    @Singleton
+    @SupportPriority
+    @RequiresAbsentBinding(SessionRepository.class)
+    public SessionRepository sessionRepository() {
+        return new InMemorySessionRepository();
+    }
+
+    @Singleton
+    @SupportPriority
+    public SessionFactory sessionFactory() {
+        return new StandardSessionFactory();
+    }
+
+    @Singleton(lazy = true)
+    @Named(SESSION_ID_SECURE_RANDOM)
+    @SupportPriority
+    @RequiresAbsentBinding(value = SecureRandom.class, name = SESSION_ID_SECURE_RANDOM)
+    public SecureRandom secureRandom(
+            @PropertyValue(name = "hartshorn.web.session.id.strategy.secure-random.algorithm", defaultValue = "SHA1PRNG") String algorithm
+    ) throws NoSuchAlgorithmException {
+        return SecureRandom.getInstance(algorithm);
+    }
+
+    @Singleton
+    @SupportPriority
+    @RequiresProperty(name = "hartshorn.web.session.expiration.policy", withValue = "idle", matchIfMissing = true)
+    public SessionExpirationPolicy idleSessionExpirationPolicy(
+            @PropertyValue(name = "hartshorn.web.session.expiration.timeout", defaultValue = "30m") Duration idleTimeout
+    ) {
+        return new IdleSessionExpirationPolicy(idleTimeout);
+    }
+
+    @Singleton
+    @SupportPriority
+    @RequiresProperty(name = "hartshorn.web.session.expiration.policy", withValue = "absolute")
+    public SessionExpirationPolicy absoluteSessionExpirationPolicy(
+            @PropertyValue(name = "hartshorn.web.session.expiration.timeout", defaultValue = "30m") Duration absoluteTimeout
+    ) {
+        return new AbsoluteSessionExpirationPolicy(absoluteTimeout);
+    }
+
+    @Singleton
+    @SupportPriority
+    @RequiresAbsentBinding(Clock.class)
+    public Clock clock() {
+        return Clock.systemUTC();
+    }
+
+    @Singleton
+    @CompositeMember
+    public Filter sessionFilter(SessionManager sessionManager, WebSessionIdTransport transport) {
+        return new WebSessionFilter(sessionManager, transport);
+    }
+
+    @Prototype
+    @Scoped(WebRequestScope.class)
+    @SupportPriority
+    public WebSessionContext webSessionContext(HttpServletRequest request) {
+        return RequestAttributes.sessionContext(request);
+    }
+
+    @Prototype
+    @Scoped(WebRequestScope.class)
+    @SupportPriority
+    public Session webSession(
+            WebSessionContext context,
+            InjectorEnvironment environment,
+            @Required(false) InjectionPoint injectionPoint
+    ) {
+        if (injectionPoint != null && environment.requireInjectionPointRule().isRequired(injectionPoint)) {
+            return context.require();
+        }
+        else {
+            return context.find().orNull();
+        }
+    }
+}

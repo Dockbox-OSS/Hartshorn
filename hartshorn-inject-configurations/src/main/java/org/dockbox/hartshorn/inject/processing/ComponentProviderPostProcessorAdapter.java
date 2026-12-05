@@ -25,7 +25,6 @@ import org.dockbox.hartshorn.inject.collection.ContainerAwareComponentCollection
 import org.dockbox.hartshorn.inject.component.ComponentContainer;
 import org.dockbox.hartshorn.inject.provider.ComponentRegistryAwareComponentProvider;
 import org.dockbox.hartshorn.inject.provider.ObjectContainer;
-import org.dockbox.hartshorn.inject.targets.AnnotatedInjectionPointRequireRule;
 import org.dockbox.hartshorn.inject.targets.RequireInjectionPointRule;
 import org.dockbox.hartshorn.proxy.ProxyFactory;
 import org.dockbox.hartshorn.proxy.lookup.StateAwareProxyFactory;
@@ -66,8 +65,7 @@ public class ComponentProviderPostProcessorAdapter implements ComponentProviderP
         this.processor = processor;
         this.application = application;
         this.componentStoreCallback = componentStoreCallback;
-        this.requireRule =
-                new AnnotatedInjectionPointRequireRule(application.environment().configuration());
+        this.requireRule = application.environment().requireInjectionPointRule();
     }
 
     @Override
