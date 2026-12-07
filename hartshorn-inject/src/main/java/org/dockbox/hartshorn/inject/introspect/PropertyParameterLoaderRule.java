@@ -20,6 +20,7 @@ import org.dockbox.hartshorn.inject.InjectorConfiguration;
 import org.dockbox.hartshorn.inject.annotations.PropertyValue;
 import org.dockbox.hartshorn.inject.populate.InjectPropertyParameterResolver;
 import org.dockbox.hartshorn.inject.provider.ComponentProvider;
+import org.dockbox.hartshorn.inject.targets.RequireInjectionPointRule;
 
 /**
  * A parameter loader rule that loads parameters annotated with {@link PropertyValue}. Values are
@@ -34,7 +35,7 @@ import org.dockbox.hartshorn.inject.provider.ComponentProvider;
  */
 public class PropertyParameterLoaderRule extends InjectParameterResolverParameterLoaderRule {
 
-    public PropertyParameterLoaderRule(ComponentProvider componentProvider, InjectorConfiguration configuration) {
-        super(new InjectPropertyParameterResolver(componentProvider), configuration);
+    public PropertyParameterLoaderRule(ComponentProvider componentProvider, RequireInjectionPointRule requireRule) {
+        super(new InjectPropertyParameterResolver(componentProvider), requireRule);
     }
 }
