@@ -16,23 +16,11 @@
 
 package org.dockbox.hartshorn.launchpad.launch;
 
-import java.lang.annotation.Annotation;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Set;
-import java.util.function.Predicate;
-import java.util.stream.Collectors;
 import org.dockbox.hartshorn.context.SingleElementContext;
 import org.dockbox.hartshorn.inject.binding.DefaultBindingConfigurer;
 import org.dockbox.hartshorn.inject.binding.DefaultBindingConfigurerContext;
 import org.dockbox.hartshorn.inject.condition.Condition;
-import org.dockbox.hartshorn.inject.processing.ComponentPopulatorPostProcessor;
-import org.dockbox.hartshorn.inject.processing.ComponentPostProcessor;
-import org.dockbox.hartshorn.inject.processing.ComponentPreProcessor;
-import org.dockbox.hartshorn.inject.processing.ComponentProcessorRegistry;
-import org.dockbox.hartshorn.inject.processing.ContainerAwareComponentPopulatorPostProcessor;
-import org.dockbox.hartshorn.inject.processing.HierarchicalBinderPostProcessor;
-import org.dockbox.hartshorn.inject.processing.HierarchicalBinderProcessorRegistry;
+import org.dockbox.hartshorn.inject.processing.*;
 import org.dockbox.hartshorn.inject.provider.ComponentProviderOrchestrator;
 import org.dockbox.hartshorn.inject.provider.PostProcessingComponentProvider;
 import org.dockbox.hartshorn.inject.scope.ScopeKey;
@@ -59,6 +47,13 @@ import org.dockbox.hartshorn.util.introspect.scan.PredefinedSetTypeReferenceColl
 import org.dockbox.hartshorn.util.introspect.scan.TypeReferenceCollectorContext;
 import org.dockbox.hartshorn.util.introspect.scan.classpath.ClassPathScannerTypeReferenceCollector;
 import org.dockbox.hartshorn.util.types.TypeUtils;
+
+import java.lang.annotation.Annotation;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+import java.util.function.Predicate;
+import java.util.stream.Collectors;
 
 /**
  * The standard implementation of an {@link ApplicationContextFactory}. This factory is responsible
@@ -94,6 +89,7 @@ public class StandardApplicationContextFactory implements ApplicationContextFact
                 this.buildContext.arguments(),
                 this.buildContext.logger(),
                 this.configurer.includeBasePackages.initialize(this.initializerContext),
+                this.configurer.includeEnvironmentTypeResources.initialize(this.initializerContext),
                 this.buildContext.applicationName());
 
         SingleElementContext<ApplicationBootstrapContext> bootstrapInitializerContext =
@@ -255,7 +251,6 @@ public class StandardApplicationContextFactory implements ApplicationContextFact
             ClassPathScannerTypeReferenceCollector collector =
                     new ClassPathScannerTypeReferenceCollector(includePackages);
             collector.excludePackages(excludePackages);
-
             collectorContext.register(collector);
         }
 
@@ -264,7 +259,9 @@ public class StandardApplicationContextFactory implements ApplicationContextFact
         if (!standaloneComponents.isEmpty()) {
             collectorContext.register(PredefinedSetTypeReferenceCollector.of(standaloneComponents));
         }
-        collectorContext.register(new ResourceConfigurationTypeReferenceCollector());
+        if (bootstrapContext.includeEnvironmentTypeResources()) {
+            collectorContext.register(new ResourceConfigurationTypeReferenceCollector());
+        }
     }
 
     /**
@@ -398,6 +395,9 @@ public class StandardApplicationContextFactory implements ApplicationContextFact
 
         private ContextualInitializer<ApplicationBuildContext, Boolean> includeBasePackages = ContextualInitializer.of(
                 context -> !context.mainClass().getPackageName().isEmpty());
+        private ContextualInitializer<ApplicationBuildContext, Boolean> includeEnvironmentTypeResources = ContextualInitializer.of(
+                _ -> true
+        );
         // checkstyle:on LineLength
 
         /**
@@ -561,5 +561,34 @@ public class StandardApplicationContextFactory implements ApplicationContextFact
             this.includeBasePackages = includeBasePackages;
             return this;
         }
+
+        /**
+         * Configures whether the environment type resources ({@code hartshorn.environment.types}) should be included in
+         * the scanning process. By default, this is enabled.
+         *
+         * @param includeResources Whether the environment type resources should be included
+         * in the scanning process
+         *
+         * @return The current configurator instance
+         */
+        public Configurer includeEnvironmentTypeResources(boolean includeResources) {
+            return this.includeEnvironmentTypeResources(ContextualInitializer.of(_ -> includeResources));
+        }
+
+        /**
+         * Configures whether the environment type resources ({@code hartshorn.environment.types}) should be included in
+         * the scanning process. By default, this is enabled.
+         *
+         * @param includeResources Whether the environment type resources should be included
+         * in the scanning process
+         *
+         * @return The current configurator instance
+         */
+        public Configurer includeEnvironmentTypeResources(
+                ContextualInitializer<ApplicationBuildContext, Boolean> includeResources) {
+            this.includeEnvironmentTypeResources = includeResources;
+            return this;
+        }
+
     }
 }

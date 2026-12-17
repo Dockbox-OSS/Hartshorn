@@ -17,7 +17,6 @@
 package org.dockbox.hartshorn.launchpad;
 
 import org.dockbox.hartshorn.inject.processing.ComponentPreProcessor;
-import org.dockbox.hartshorn.inject.provider.PostProcessingComponentProvider;
 import org.dockbox.hartshorn.util.IllegalModificationException;
 
 /**
@@ -38,9 +37,6 @@ import org.dockbox.hartshorn.util.IllegalModificationException;
  * @author Guus Lieben
  */
 public interface ProcessableApplicationContext extends ApplicationContext {
-
-    @Override
-    PostProcessingComponentProvider defaultProvider();
 
     /**
      * Loads the context. This will cause the {@link ApplicationContext} to become active, and may

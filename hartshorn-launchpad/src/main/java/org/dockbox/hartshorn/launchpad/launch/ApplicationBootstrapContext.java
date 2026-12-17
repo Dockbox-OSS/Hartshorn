@@ -16,8 +16,9 @@
 
 package org.dockbox.hartshorn.launchpad.launch;
 
-import java.util.List;
 import org.slf4j.Logger;
+
+import java.util.List;
 
 /**
  * Basic context for the application bootstrap process. This context is used to determine the main
@@ -35,15 +36,18 @@ import org.slf4j.Logger;
 public class ApplicationBootstrapContext extends ApplicationBuildContext {
 
     private final boolean includeBasePackages;
+    private final boolean includeEnvironmentTypeResources;
 
     public ApplicationBootstrapContext(
             Class<?> mainClass,
             List<String> arguments,
             Logger logger,
             boolean includeBasePackages,
+            boolean includeEnvironmentTypeResources,
             String applicationName) {
         super(mainClass, arguments, applicationName, logger);
         this.includeBasePackages = includeBasePackages;
+        this.includeEnvironmentTypeResources = includeEnvironmentTypeResources;
     }
 
     /**
@@ -55,5 +59,16 @@ public class ApplicationBootstrapContext extends ApplicationBuildContext {
      */
     public boolean includeBasePackages() {
         return this.includeBasePackages;
+    }
+
+    /**
+     * Returns {@code true} if the environment type resources should be included in the
+     * application context.
+     *
+     * @return {@code true} if the environment type resources should be included in the
+     * application context.
+     */
+    public boolean includeEnvironmentTypeResources() {
+        return this.includeEnvironmentTypeResources;
     }
 }
