@@ -214,13 +214,29 @@ public class HierarchicalComponentProviderOrchestrator extends DefaultFallbackCo
     }
 
     @Override
-    public HierarchicalComponentProvider applicationProvider() {
+    public HierarchicalAliasBinderAwareComponentProvider applicationProvider() {
         return this.getOrCreateProvider(this.applicationScope);
     }
 
     @Override
     public boolean containsScope(Scope scopeKey) {
         return this.scopedProviders.containsKey(scopeKey);
+    }
+
+    @Override
+    public boolean destroyScope(Scope scope) {
+        // Destroy direct children, and their children, and so on
+        for (Scope potentialChild : this.scopedProviders.keySet()) {
+            if (potentialChild.parent().test(parent -> parent == scope)) {
+                this.destroyScope(potentialChild);
+            }
+        }
+        return this.scopedProviders.remove(scope) != null;
+    }
+
+    @Override
+    public Set<Scope> scopes() {
+        return Set.copyOf(this.scopedProviders.keySet());
     }
 
     /**

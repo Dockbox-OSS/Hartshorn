@@ -24,9 +24,12 @@ import org.dockbox.hartshorn.inject.annotations.configuration.Configuration;
 import org.dockbox.hartshorn.inject.annotations.configuration.Prototype;
 import org.dockbox.hartshorn.inject.annotations.configuration.Scoped;
 import org.dockbox.hartshorn.inject.annotations.configuration.Singleton;
+import org.dockbox.hartshorn.inject.collection.ComponentCollection;
 import org.dockbox.hartshorn.inject.condition.support.RequiresAbsentBinding;
+import org.dockbox.hartshorn.inject.condition.support.RequiresClass;
 import org.dockbox.hartshorn.inject.condition.support.RequiresProperty;
 import org.dockbox.hartshorn.inject.targets.InjectionPoint;
+import org.dockbox.hartshorn.launchpad.ApplicationContext;
 import org.dockbox.hartshorn.launchpad.condition.RequiresActivator;
 import org.dockbox.hartshorn.sessions.*;
 import org.dockbox.hartshorn.sessions.expiration.AbsoluteSessionExpirationPolicy;
@@ -34,6 +37,7 @@ import org.dockbox.hartshorn.sessions.expiration.IdleSessionExpirationPolicy;
 import org.dockbox.hartshorn.web.UseWebServer;
 import org.dockbox.hartshorn.web.WebRequestScope;
 import org.dockbox.hartshorn.web.message.RequestAttributes;
+import org.dockbox.hartshorn.web.route.RouterMethodScopeCustomizer;
 import org.dockbox.hartshorn.web.session.codec.LongSessionIdCodec;
 import org.dockbox.hartshorn.web.session.codec.SessionIdCodec;
 import org.dockbox.hartshorn.web.session.codec.UUIDSessionIdCodec;
@@ -82,9 +86,18 @@ public class WebSessionConfiguration {
             SessionFactory factory,
             SessionIdCodec<?> codec,
             SessionExpirationPolicy expirationPolicy,
-            Clock clock
+            Clock clock,
+            @Fuzzy ComponentCollection<SessionLifecycleListener> listeners
     ) {
-        return new StandardSessionManager(repository, factory, codec.generationStrategy(), expirationPolicy, clock);
+        StandardSessionManager manager = new StandardSessionManager(repository, factory, codec.generationStrategy(), expirationPolicy, clock);
+        listeners.forEach(manager::addListener);
+        return manager;
+    }
+
+    @Singleton
+    @CompositeMember
+    public SessionLifecycleListener sessionScopeCleanup(ApplicationContext applicationContext) {
+        return new ScopeDestructionSessionLifecycleListener(applicationContext);
     }
 
     @Singleton

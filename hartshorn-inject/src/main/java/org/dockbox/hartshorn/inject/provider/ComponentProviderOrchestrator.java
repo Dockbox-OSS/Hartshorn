@@ -19,6 +19,8 @@ package org.dockbox.hartshorn.inject.provider;
 import org.dockbox.hartshorn.inject.processing.HierarchicalBinderProcessorRegistry;
 import org.dockbox.hartshorn.inject.scope.Scope;
 
+import java.util.Set;
+
 /**
  * Orchestrator for component providers, which allows for the management of component providers
  * within various scopes. Alongside additional scopes, there is always a global scope available, for
@@ -53,4 +55,21 @@ public interface ComponentProviderOrchestrator extends PostProcessingComponentPr
      * @return {@code true} if a provider exists for the specified scope, {@code false} otherwise
      */
     boolean containsScope(Scope scope);
+
+    /**
+     * Destroys the component provider for the specified scope, removing all components bound to
+     * that scope.
+     *
+     * @param scope the scope for which to destroy the provider
+     *
+     * @return {@code true} if the provider was destroyed, {@code false} otherwise
+     */
+    boolean destroyScope(Scope scope);
+
+    /**
+     * Returns all scopes for which a component provider exists.
+     *
+     * @return all scopes for which a component provider exists
+     */
+    Set<Scope> scopes();
 }

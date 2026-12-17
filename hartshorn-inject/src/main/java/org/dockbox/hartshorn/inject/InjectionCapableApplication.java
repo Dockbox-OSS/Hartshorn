@@ -18,7 +18,7 @@ package org.dockbox.hartshorn.inject;
 
 import org.dockbox.hartshorn.context.Context;
 import org.dockbox.hartshorn.inject.binding.HierarchicalBinder;
-import org.dockbox.hartshorn.inject.provider.ComponentProvider;
+import org.dockbox.hartshorn.inject.provider.ComponentProviderOrchestrator;
 
 /**
  * Represents an application that is capable of injection. In other words, an application that can
@@ -42,7 +42,7 @@ public interface InjectionCapableApplication extends Context {
      *
      * @return the default component provider
      */
-    ComponentProvider defaultProvider();
+    ComponentProviderOrchestrator defaultProvider();
 
     /**
      * Get the default (global) hierarchical binder for this application.
