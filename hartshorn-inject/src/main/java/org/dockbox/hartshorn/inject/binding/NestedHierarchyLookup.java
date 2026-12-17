@@ -31,15 +31,15 @@ public interface NestedHierarchyLookup extends HierarchyLookup {
 
     /**
      * Returns the {@link BindingHierarchy} for the given {@link ComponentKey}. If the binding is
-     * not found in this {@link NestedHierarchyLookup} and {@code useGlobalIfAbsent} is
+     * not found in this {@link NestedHierarchyLookup} and {@code useParentIfAbsent} is
      * {@code true}, the parent {@link HierarchyLookup} is used to look up the binding.
      *
      * @param key the key of the hierarchy to look up
-     * @param useGlobalIfAbsent whether to use the parent {@link HierarchyLookup} if the binding is
+     * @param useParentIfAbsent whether to use the parent {@link HierarchyLookup} if the binding is
      * not found
      * @param <T> the type of the hierarchy
      *
      * @return the {@link BindingHierarchy} for the given {@link ComponentKey}
      */
-    <T> BindingHierarchy<T> hierarchy(ComponentKey<T> key, boolean useGlobalIfAbsent);
+    <T> BindingHierarchy<T> hierarchy(ComponentKey<T> key, boolean useParentIfAbsent);
 }

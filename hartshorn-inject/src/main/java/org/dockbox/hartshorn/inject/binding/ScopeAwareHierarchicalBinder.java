@@ -24,6 +24,7 @@ import org.dockbox.hartshorn.inject.scope.ScopeModuleContext;
 import org.dockbox.hartshorn.util.IllegalModificationException;
 import org.dockbox.hartshorn.util.collections.MultiMap;
 import org.dockbox.hartshorn.util.option.Option;
+import org.jspecify.annotations.Nullable;
 
 /**
  * A {@link HierarchicalBinder} that is aware of the scope it is bound to. This binder will only
@@ -42,8 +43,9 @@ public class ScopeAwareHierarchicalBinder extends SimpleHierarchicalBinder {
             InjectionCapableApplication application,
             BindingAliasNormalizer bindingAliasNormalizer,
             SingletonCache singletonCache,
+            @Nullable HierarchicalBinder parentBinder,
             Scope scope) {
-        super(application, bindingAliasNormalizer, singletonCache);
+        super(application, bindingAliasNormalizer, singletonCache, parentBinder);
         this.scope = scope;
     }
 
@@ -82,15 +84,22 @@ public class ScopeAwareHierarchicalBinder extends SimpleHierarchicalBinder {
     }
 
     @Override
-    public <T> BindingHierarchy<T> hierarchy(ComponentKey<T> key, boolean useGlobalIfAbsent) {
+    public <T> BindingHierarchy<T> hierarchy(ComponentKey<T> key, boolean useParentIfAbsent) {
         // If the scope is default, it means that the binding is not explicitly scoped, so it can be
         // installed in any scope. If our active scope is the active application context, it means
         // the requested scope is not installed, so we can fall back to the application scope.
-        if (!key.scope().contains(this.scope()) && this.scope() != this.applicationScope()) {
+        Scope nextScope = key.scope().orNull();
+        boolean isInScopeHierarchy = nextScope == null;
+        while (!isInScopeHierarchy && nextScope != null) {
+            isInScopeHierarchy = nextScope == this.scope();
+            nextScope = nextScope.parent().orNull();
+        }
+
+        if (!isInScopeHierarchy) {
             throw new IllegalArgumentException(
                     "Cannot create a binding hierarchy for a component key with a different scope");
         }
-        return super.hierarchy(key, useGlobalIfAbsent);
+        return super.hierarchy(key, useParentIfAbsent);
     }
 
     @Override

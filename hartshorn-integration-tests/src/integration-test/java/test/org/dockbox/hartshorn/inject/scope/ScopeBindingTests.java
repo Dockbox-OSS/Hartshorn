@@ -16,8 +16,6 @@
 
 package test.org.dockbox.hartshorn.inject.scope;
 
-import static org.assertj.core.api.Assertions.assertThat;
-
 import org.dockbox.hartshorn.inject.ComponentKey;
 import org.dockbox.hartshorn.inject.IllegalScopeException;
 import org.dockbox.hartshorn.inject.annotations.Inject;
@@ -28,6 +26,8 @@ import org.dockbox.hartshorn.test.annotations.TestComponents;
 import org.dockbox.hartshorn.test.junit.HartshornIntegrationTest;
 import org.junit.jupiter.api.Test;
 import test.org.dockbox.hartshorn.inject.scope.ScopedBindingConfiguration.SampleScope;
+
+import static org.assertj.core.api.Assertions.assertThat;
 
 @HartshornIntegrationTest(includeBasePackages = false)
 class ScopeBindingTests {
@@ -58,7 +58,7 @@ class ScopeBindingTests {
     void applicationBindingIsAccessibleFromScope() {
         this.applicationContext.bind(String.class).singleton("test");
 
-        Scope scope = ScopeAdapter.of(new Object());
+        Scope scope = ScopeAdapter.of(this.applicationContext.scope(), new Object());
         ComponentKey<String> key =
                 ComponentKey.builder(String.class).scope(scope).build();
 
@@ -71,7 +71,10 @@ class ScopeBindingTests {
     void configurationScopedValuesAreInstalled() {
         String applicationScope = this.applicationContext.get(String.class);
         String scopedValue = this.applicationContext.get(
-                ComponentKey.builder(String.class).scope(new SampleScope()).build());
+                ComponentKey.builder(String.class)
+                        .scope(new SampleScope(this.applicationContext.scope()))
+                        .build()
+        );
         assertThat(applicationScope).isEmpty();
         assertThat(scopedValue).isEqualTo("test");
     }

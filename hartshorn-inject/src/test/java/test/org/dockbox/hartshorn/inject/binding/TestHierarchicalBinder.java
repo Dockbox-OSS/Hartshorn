@@ -16,7 +16,6 @@
 
 package test.org.dockbox.hartshorn.inject.binding;
 
-import java.util.UUID;
 import org.dockbox.hartshorn.context.SimpleSingleElementContext;
 import org.dockbox.hartshorn.inject.ComponentKeyMatcher;
 import org.dockbox.hartshorn.inject.ImmutableInjectorConfiguration;
@@ -33,6 +32,8 @@ import org.dockbox.hartshorn.properties.MapPropertyRegistry;
 import org.dockbox.hartshorn.util.configure.Customizer;
 import org.dockbox.hartshorn.util.option.Option;
 
+import java.util.UUID;
+
 public class TestHierarchicalBinder extends SimpleHierarchicalBinder {
 
     private final Scope scope = ScopeAdapter.of("test-" + UUID.randomUUID());
@@ -43,7 +44,7 @@ public class TestHierarchicalBinder extends SimpleHierarchicalBinder {
         InjectorConfiguration configuration =
                 ImmutableInjectorConfiguration.create(Customizer.useDefaults()).initialize(propertyRegistry);
         ComponentKeyMatcher componentKeyMatcher = SimpleComponentKeyMatcher.create(configuration);
-        super(null, new DefaultBindingAliasNormalizer(), new ConcurrentHashSingletonCache(componentKeyMatcher));
+        super(null, new DefaultBindingAliasNormalizer(), new ConcurrentHashSingletonCache(componentKeyMatcher), null);
     }
 
     @Override

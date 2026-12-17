@@ -17,6 +17,7 @@
 package org.dockbox.hartshorn.inject.introspect;
 
 import org.dockbox.hartshorn.inject.scope.Scope;
+import org.dockbox.hartshorn.util.collections.LFUCache;
 import org.dockbox.hartshorn.util.introspect.util.ParameterLoaderRule;
 import org.dockbox.hartshorn.util.introspect.view.ParameterView;
 import org.dockbox.hartshorn.util.introspect.view.TypeView;
@@ -33,23 +34,45 @@ import org.dockbox.hartshorn.util.option.Option;
  */
 public class ScopeParameterLoaderRule implements ParameterLoaderRule<ApplicationBoundParameterLoaderContext> {
 
+    private final LFUCache<ParameterView<?>, Scope> cache = new LFUCache<>(4);
+
     @Override
     public boolean accepts(
             ParameterView<?> parameter, int index, ApplicationBoundParameterLoaderContext context, Object... args) {
-        TypeView<?> genericScopeType = context.application()
-                .environment()
-                .introspector()
-                .introspect(context.scope().installableScopeType().scopeType());
-        return parameter.type().is(Scope.class)
-                || parameter.type().isParentOf(genericScopeType.type())
-                || parameter.type().equals(genericScopeType);
+        TypeView<?> expectedScopeType = parameter.type();
+        if (!expectedScopeType.isChildOf(Scope.class)) {
+            return false;
+        }
+        // Also caches if resolved, so loading is faster
+        return tryResolveScope(parameter, context, expectedScopeType) != null;
     }
 
     @Override
     public <T> Option<T> load(
             ParameterView<T> parameter, int index, ApplicationBoundParameterLoaderContext context, Object... args) {
-        return Option.of(context.scope())
-                .orCompute(() -> context.application().defaultProvider().scope())
+        return tryResolveScope(parameter, context, parameter.type())
                 .cast(parameter.type().type());
+    }
+
+    private Option<Scope> tryResolveScope(ParameterView<?> parameter, ApplicationBoundParameterLoaderContext context, TypeView<?> expectedScopeType) {
+        if (cache.containsKey(parameter)) {
+            return Option.of(cache.get(parameter));
+        }
+        if (expectedScopeType.is(Scope.class)) {
+            return Option.of(context.scope());
+        }
+        Scope scope = context.scope();
+        while (scope != null) {
+            TypeView<?> genericScopeType = context.application()
+                    .environment()
+                    .introspector()
+                    .introspect(scope.installableScopeType().scopeType());
+            if (expectedScopeType.isParentOf(genericScopeType.type()) || expectedScopeType.equals(genericScopeType)) {
+                cache.put(parameter, scope);
+                return Option.of(scope);
+            }
+            scope = scope.parent().orNull();
+        }
+        return Option.empty();
     }
 }

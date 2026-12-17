@@ -16,8 +16,9 @@
 
 package org.dockbox.hartshorn.inject.scope;
 
-import java.util.Objects;
 import org.dockbox.hartshorn.util.introspect.ParameterizableType;
+
+import java.util.Objects;
 
 /**
  * A {@link ScopeAdapter} is a wrapper around a non-{@link Scope} object that allows for the object
@@ -31,12 +32,13 @@ import org.dockbox.hartshorn.util.introspect.ParameterizableType;
  *
  * @author Guus Lieben
  */
-public class ScopeAdapter<T> implements Scope {
+public class ScopeAdapter<T> extends AbstractScope {
 
     private final T adaptee;
     private final ParameterizableType adapteeType;
 
-    protected ScopeAdapter(T adaptee, ParameterizableType adapteeType) {
+    protected ScopeAdapter(Scope parent, T adaptee, ParameterizableType adapteeType) {
+        super(parent);
         this.adaptee = adaptee;
         this.adapteeType = adapteeType;
     }
@@ -69,7 +71,21 @@ public class ScopeAdapter<T> implements Scope {
      * @return the new adapter
      */
     public static <T> ScopeAdapter<T> of(T adaptee, ParameterizableType type) {
-        return new ScopeAdapter<>(adaptee, type);
+        return of(null, adaptee, type);
+    }
+
+    /**
+     * Creates a new {@link ScopeAdapter} for the given adaptee.
+     *
+     * @param parent the parent scope
+     * @param adaptee the adaptee
+     * @param type the parameterized type of the adaptee
+     * @param <T> the type of the adaptee
+     *
+     * @return the new adapter
+     */
+    public static <T> ScopeAdapter<T> of(Scope parent, T adaptee, ParameterizableType type) {
+        return new ScopeAdapter<>(parent, adaptee, type);
     }
 
     /**
@@ -81,7 +97,20 @@ public class ScopeAdapter<T> implements Scope {
      * @return the new adapter
      */
     public static <T> ScopeAdapter<T> of(T adaptee) {
-        return new ScopeAdapter<>(adaptee, ParameterizableType.create(adaptee.getClass()));
+        return of(null, adaptee);
+    }
+
+    /**
+     * Creates a new {@link ScopeAdapter} for the given adaptee.
+     *
+     * @param parent the parent scope
+     * @param adaptee the adaptee
+     * @param <T> the type of the adaptee
+     *
+     * @return the new adapter
+     */
+    public static <T> ScopeAdapter<T> of(Scope parent, T adaptee) {
+        return new ScopeAdapter<>(parent, adaptee, ParameterizableType.create(adaptee.getClass()));
     }
 
     @Override

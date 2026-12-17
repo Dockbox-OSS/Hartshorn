@@ -16,27 +16,20 @@
 
 package org.dockbox.hartshorn.inject.binding;
 
-import java.util.Collection;
-import java.util.LinkedHashSet;
-import java.util.Map;
-import java.util.Objects;
-import java.util.SequencedSet;
-import java.util.Set;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.stream.Collectors;
-import org.dockbox.hartshorn.inject.ComponentKey;
-import org.dockbox.hartshorn.inject.ComponentKeyView;
-import org.dockbox.hartshorn.inject.InjectorConfiguration;
-import org.dockbox.hartshorn.inject.InjectorUtilities;
-import org.dockbox.hartshorn.inject.SimpleComponentKeyMatcher;
+import org.dockbox.hartshorn.inject.*;
 import org.dockbox.hartshorn.inject.collection.CollectionBindingHierarchy;
 import org.dockbox.hartshorn.inject.collection.ComponentCollection;
+import org.dockbox.hartshorn.inject.scope.Scope;
 import org.dockbox.hartshorn.util.collections.AbstractNavigableMultiMap;
 import org.dockbox.hartshorn.util.collections.CollectionUtilities;
 import org.dockbox.hartshorn.util.collections.ConcurrentSetTreeMultiMap;
 import org.dockbox.hartshorn.util.types.TypeUtils;
 import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
+
+import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.stream.Collectors;
 
 /**
  * A cache that stores {@link BindingHierarchy} instances, keyed by a view of their
@@ -52,13 +45,16 @@ public class HierarchyCache {
     private final transient Map<ComponentKeyView<?>, BindingHierarchy<?>> hierarchies = new ConcurrentHashMap<>();
 
     private final InjectorConfiguration configuration;
-    private final HierarchicalBinder globalBinder;
+    private final @Nullable HierarchicalBinder parentBinder;
     private final HierarchicalBinder binder;
 
     public HierarchyCache(
-            InjectorConfiguration configuration, HierarchicalBinder globalBinder, HierarchicalBinder binder) {
+            InjectorConfiguration configuration,
+            @Nullable HierarchicalBinder parentBinder,
+            HierarchicalBinder binder
+    ) {
         this.configuration = configuration;
-        this.globalBinder = globalBinder;
+        this.parentBinder = parentBinder;
         this.binder = binder;
     }
 
@@ -96,16 +92,16 @@ public class HierarchyCache {
      * Retrieves the binding hierarchy for the given component key. If no exact match is found, a
      * compatible hierarchy is searched for. If multiple compatible hierarchies are found, an
      * {@link AmbiguousComponentException} is thrown. If no compatible hierarchies are found either,
-     * a new hierarchy is computed or resolved from the global binder if allowed.
+     * a new hierarchy is computed or resolved from the parent binder if allowed.
      *
      * @param key the component key
-     * @param useGlobalIfAbsent whether to use the global binder to resolve the hierarchy if no
+     * @param useParentIfAbsent whether to use the parent binder to resolve the hierarchy if no
      * local hierarchy is found
      * @param <T> the type of the component
      *
      * @return the binding hierarchy
      */
-    public <T> BindingHierarchy<?> getOrComputeHierarchy(ComponentKey<T> key, boolean useGlobalIfAbsent) {
+    public <T> BindingHierarchy<?> getOrComputeHierarchy(ComponentKey<T> key, boolean useParentIfAbsent) {
         ComponentKeyView<T> view = key.view();
         if (this.hierarchies.containsKey(view)) {
             return this.hierarchies.get(view);
@@ -121,20 +117,20 @@ public class HierarchyCache {
                 return compatibleAliases.getFirst();
             }
         }
-        return this.computeHierarchy(key, useGlobalIfAbsent);
+        return this.computeHierarchy(key, useParentIfAbsent);
     }
 
     @NonNull
-    private <T> BindingHierarchy<?> computeHierarchy(ComponentKey<T> key, boolean useGlobalIfAbsent) {
+    private <T> BindingHierarchy<?> computeHierarchy(ComponentKey<T> key, boolean useParentIfAbsent) {
         BindingHierarchy<?> hierarchy = this.tryCreateHierarchy(key);
 
         return Objects.requireNonNullElseGet(hierarchy, () -> {
             // If we don't have an explicit hierarchy on the key, we can try to use the hierarchy of
-            // the application context. This is useful for components that are not explicitly
-            // scoped, but are still accessed through a scope.
-            if (useGlobalIfAbsent && isInChildScope()) {
-                ComponentKey<T> unscopedKey = getUnscopedKey(key);
-                return this.globalBinder.hierarchy(unscopedKey);
+            // the parent. This is useful for components that are not explicitly scoped, but are still
+            // accessed through a scope.
+            if (useParentIfAbsent && this.parentBinder != null && isInChildScope()) {
+                ComponentKey<T> parentScopedKey = this.getParentScopedKey(key);
+                return this.parentBinder.hierarchy(parentScopedKey);
             }
             return new AliasableBindingHierarchyAdapter<>(new NativePrunableBindingHierarchy<>(key));
         });
@@ -170,13 +166,12 @@ public class HierarchyCache {
         if (this.isCollectionComponentKey(key)) {
             BindingHierarchy<?> currentScopeHierarchy =
                     this.composeCollectionHierarchy(TypeUtils.unchecked(key, ComponentKey.class), compatibleKeys);
-            boolean inChildScope = isInChildScope();
-            if (inChildScope && InjectorUtilities.includeParentScope(key, this.configuration)) {
-                // Create unscoped key, perform fuzzy match on global too
-                ComponentKey<T> unscopedKey = getUnscopedKey(key);
-                BindingHierarchy<?> globalHierarchy = this.globalBinder.hierarchy(unscopedKey);
+            if (this.parentBinder != null && isInChildScope() && InjectorUtilities.includeParentScope(key, this.configuration)) {
+                // Create rescoped key, perform fuzzy match on parent too
+                ComponentKey<T> parentScopedKey = this.getParentScopedKey(key);
+                BindingHierarchy<?> parentHierarchy = this.parentBinder.hierarchy(parentScopedKey);
                 currentScopeHierarchy =
-                        currentScopeHierarchy.merge(TypeUtils.unchecked(globalHierarchy, BindingHierarchy.class));
+                        currentScopeHierarchy.merge(TypeUtils.unchecked(parentHierarchy, BindingHierarchy.class));
             }
             return currentScopeHierarchy;
         } else {
@@ -195,17 +190,22 @@ public class HierarchyCache {
         return ComponentCollection.class.isAssignableFrom(key.type());
     }
 
-    private static <T> @NonNull ComponentKey<T> getUnscopedKey(ComponentKey<T> key) {
+    private <T> @NonNull ComponentKey<T> getParentScopedKey(ComponentKey<T> key) {
+        Scope scope = null;
+        if (this.parentBinder != null) {
+            scope = this.parentBinder.scope();
+        }
         return key.mutable()
-                // Need to drop the scope, otherwise we risk the global binder being an
-                // orchestrator which delegates based on the scope of the key, which would
-                // defeat the point of attempting a top-level lookup.
-                .scope(null)
+                // Need to rescope the key, otherwise we risk the parent binder being an
+                // orchestrator which delegates back to the current hierarchy based on the
+                // scope of the key, which would defeat the point of attempting a parent
+                // lookup.
+                .scope(scope)
                 .build();
     }
 
     private boolean isInChildScope() {
-        return this.globalBinder.scope() != this.binder.scope();
+        return this.parentBinder != null && this.parentBinder.scope() != this.binder.scope();
     }
 
     @Nullable
@@ -218,7 +218,7 @@ public class HierarchyCache {
         AbstractNavigableMultiMap<Integer, BindingHierarchy<?>> providers = new ConcurrentSetTreeMultiMap<>();
         for (BindingHierarchy<?> compatibleHierarchy : compatibleHierarchies) {
             int highestPriority = compatibleHierarchy.highestPriority();
-            compatibleHierarchy.get(highestPriority).peek(provider -> {
+            compatibleHierarchy.get(highestPriority).peek(_ -> {
                 providers.put(highestPriority, compatibleHierarchy);
             });
         }
@@ -247,16 +247,16 @@ public class HierarchyCache {
 
         if (key.scope().present() && InjectorUtilities.includeParentScope(key, this.configuration)) {
             ComponentKey<ComponentCollection<T>> unscopedKey = key.mutable()
-                    // Need to drop the scope, otherwise we risk the global binder being an
+                    // Need to drop the scope, otherwise we risk the parent binder being an
                     // orchestrator which delegates based on the scope of the key, which would
                     // defeat the point of attempting a top-level lookup.
                     .scope(null)
                     .build();
-            var globalHierarchy = this.globalBinder.hierarchy(unscopedKey);
-            while (globalHierarchy instanceof BindingHierarchyWrapper<ComponentCollection<T>> wrapper) {
-                globalHierarchy = wrapper.delegate();
+            var parentHierarchy = this.parentBinder != null ? this.parentBinder.hierarchy(unscopedKey) : null;
+            while (parentHierarchy instanceof BindingHierarchyWrapper<ComponentCollection<T>> wrapper) {
+                parentHierarchy = wrapper.delegate();
             }
-            if (globalHierarchy instanceof CollectionBindingHierarchy<T> collectionBindingHierarchy) {
+            if (parentHierarchy instanceof CollectionBindingHierarchy<T> collectionBindingHierarchy) {
                 composedHierarchy = composedHierarchy.merge(collectionBindingHierarchy);
             }
         }

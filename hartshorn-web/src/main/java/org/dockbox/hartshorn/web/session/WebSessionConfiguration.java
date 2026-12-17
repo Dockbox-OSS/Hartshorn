@@ -141,6 +141,21 @@ public class WebSessionConfiguration {
         return new WebSessionFilter(sessionManager, transport);
     }
 
+    /**
+     * @return a router method customizer exposing the session scope when the filter ran
+     */
+    @Singleton
+    @CompositeMember
+    public RouterMethodScopeCustomizer sessionScopeCustomizer() {
+        return (requestScope, current) -> {
+            // Worst-case scenario, there is no session in the context, in which case the session scope remains empty
+            // and is never attached to the orchestrator.
+            if (requestScope.request().getAttribute(RequestAttributes.REQUEST_SESSION) instanceof WebSessionContext context) {
+                return new WebSessionScope(requestScope, context);
+            }
+            return current;
+        };
+    }
     @Prototype
     @Scoped(WebRequestScope.class)
     @SupportPriority

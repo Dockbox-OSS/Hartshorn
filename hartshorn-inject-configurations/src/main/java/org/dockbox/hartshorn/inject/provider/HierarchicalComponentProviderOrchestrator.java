@@ -16,31 +16,10 @@
 
 package org.dockbox.hartshorn.inject.provider;
 
-import java.util.Collection;
-import java.util.Collections;
-import java.util.Map;
-import java.util.WeakHashMap;
-import java.util.function.Function;
-import org.dockbox.hartshorn.inject.ComponentKey;
-import org.dockbox.hartshorn.inject.ComponentRequestContext;
-import org.dockbox.hartshorn.inject.ContextKey;
-import org.dockbox.hartshorn.inject.DefaultFallbackCompatibleContext;
-import org.dockbox.hartshorn.inject.InjectionCapableApplication;
-import org.dockbox.hartshorn.inject.SimpleComponentKeyMatcher;
-import org.dockbox.hartshorn.inject.binding.AliasBindingFunction;
-import org.dockbox.hartshorn.inject.binding.AliasCapableBinder;
-import org.dockbox.hartshorn.inject.binding.Binder;
-import org.dockbox.hartshorn.inject.binding.BindingAliasNormalizer;
-import org.dockbox.hartshorn.inject.binding.BindingHierarchy;
-import org.dockbox.hartshorn.inject.binding.DefaultBindingAliasNormalizer;
-import org.dockbox.hartshorn.inject.binding.HierarchicalBinder;
+import org.dockbox.hartshorn.inject.*;
+import org.dockbox.hartshorn.inject.binding.*;
 import org.dockbox.hartshorn.inject.component.ComponentRegistry;
-import org.dockbox.hartshorn.inject.processing.ComponentProcessorRegistry;
-import org.dockbox.hartshorn.inject.processing.CompositeHierarchicalBinderPostProcessor;
-import org.dockbox.hartshorn.inject.processing.ConcurrentHierarchicalBinderProcessorRegistry;
-import org.dockbox.hartshorn.inject.processing.HierarchicalBinderPostProcessor;
-import org.dockbox.hartshorn.inject.processing.HierarchicalBinderProcessorRegistry;
-import org.dockbox.hartshorn.inject.processing.MultiMapComponentProcessorRegistry;
+import org.dockbox.hartshorn.inject.processing.*;
 import org.dockbox.hartshorn.inject.processing.construction.AnnotatedMethodComponentPostConstructor;
 import org.dockbox.hartshorn.inject.processing.construction.ComponentPostConstructor;
 import org.dockbox.hartshorn.inject.provider.singleton.ConcurrentHashSingletonCache;
@@ -53,6 +32,9 @@ import org.dockbox.hartshorn.util.collections.MultiMap;
 import org.dockbox.hartshorn.util.configure.ContextualInitializer;
 import org.dockbox.hartshorn.util.configure.Customizer;
 import org.jspecify.annotations.NonNull;
+
+import java.util.*;
+import java.util.function.Function;
 
 /**
  * A component provider orchestrator that manages component providers for different scopes, and
@@ -108,8 +90,13 @@ public class HierarchicalComponentProviderOrchestrator extends DefaultFallbackCo
      */
     @NonNull
     protected HierarchicalAliasBinderAwareComponentProvider createComponentProvider(Scope scope) {
+        HierarchicalBinderAwareComponentProvider parentProvider = scope.parent()
+                .map(this::getOrCreateProvider)
+                .orNull();
+
         HierarchicalAliasBinderAwareComponentProvider provider = HierarchyAwareComponentProvider.create(
                 this,
+                parentProvider,
                 this.postConstructor,
                 this.bindingAliasNormalizer,
                 this.application,

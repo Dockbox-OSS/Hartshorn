@@ -38,7 +38,7 @@ public class WebSessionFilter extends HttpFilter {
 
     @Override
     protected void doFilter(HttpServletRequest req, HttpServletResponse res, FilterChain chain) throws IOException, ServletException {
-        SimpleWebSessionContext sessionContext = new SimpleWebSessionContext(req, this.sessionManager, this.transport);
+        WebSessionContext sessionContext = new SimpleWebSessionContext(req, this.sessionManager, this.transport);
         req.setAttribute(RequestAttributes.REQUEST_SESSION, sessionContext);
         chain.doFilter(req, res);
         // Only write the session ID if it was present in the request or was created during handling. Rotated sessions

@@ -18,6 +18,7 @@ package org.dockbox.hartshorn.inject.scope;
 
 import org.dockbox.hartshorn.inject.ComponentKey;
 import org.dockbox.hartshorn.inject.provider.ComponentProvider;
+import org.dockbox.hartshorn.util.option.Option;
 
 /**
  * {@link Scope Scopes} can be used to represent a specific scope in which components are
@@ -45,8 +46,9 @@ import org.dockbox.hartshorn.inject.provider.ComponentProvider;
  *
  * @author Guus Lieben
  */
-@FunctionalInterface
 public interface Scope {
+
+    Option<Scope> parent();
 
     /**
      * The type of the scope, or a parent scope. This is used to determine which scope

@@ -16,10 +16,6 @@
 
 package org.dockbox.hartshorn.inject.graph.support;
 
-import java.util.Collection;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Set;
 import org.dockbox.hartshorn.inject.ComponentKey;
 import org.dockbox.hartshorn.inject.QualifierKey;
 import org.dockbox.hartshorn.inject.binding.BindingAliasNormalizer;
@@ -32,7 +28,13 @@ import org.dockbox.hartshorn.inject.provider.ComponentProviderOrchestrator;
 import org.dockbox.hartshorn.util.ApplicationException;
 import org.dockbox.hartshorn.util.collections.HashSetMultiMap;
 import org.dockbox.hartshorn.util.collections.MultiMap;
+import org.dockbox.hartshorn.util.graph.GraphNode;
 import org.dockbox.hartshorn.util.introspect.Introspector;
+
+import java.util.Collection;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
 
 /**
  * A {@link DependencyGraphValidator} that checks for overlapping aliases in a
@@ -57,9 +59,10 @@ public class OverlappingAliasDependencyGraphValidator implements DependencyGraph
         if (orchestrator instanceof AliasCapableComponentProviderOrchestrator aliasCapableOrchestrator) {
             BindingAliasNormalizer aliasNormalizer = aliasCapableOrchestrator.aliasNormalizer();
             List<? extends AliasableDependencyContext<?>> aliasedDependencyContexts = dependencyGraph.nodes().stream()
-                    .filter(node -> node.value() instanceof AliasableDependencyContext<?> context
+                    .map(GraphNode::value)
+                    .filter(dependencyContext -> dependencyContext instanceof AliasableDependencyContext<?> context
                             && context.hasConfiguredAliases())
-                    .map(node -> (AliasableDependencyContext<?>) node.value())
+                    .map(dependencyContext -> (AliasableDependencyContext<?>) dependencyContext)
                     .toList();
 
             // Collect all ambiguous locations, rather than just failing on the first one
