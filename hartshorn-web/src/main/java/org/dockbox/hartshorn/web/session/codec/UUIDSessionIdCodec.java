@@ -23,6 +23,13 @@ import org.dockbox.hartshorn.util.option.Option;
 
 import java.util.UUID;
 
+/**
+ * Codec for {@link UUIDSessionId}, generating new session IDs using {@link UUID#randomUUID()}.
+ *
+ * @since 0.8.0
+ *
+ * @author Guus Lieben
+ */
 public class UUIDSessionIdCodec implements SessionIdCodec<UUIDSessionId> {
 
     @Override

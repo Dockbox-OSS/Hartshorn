@@ -11,12 +11,9 @@ import org.dockbox.hartshorn.util.collections.CollectionUtilities;
 import org.dockbox.hartshorn.util.collections.MultiMap;
 import org.dockbox.hartshorn.util.collections.MultiMapCollector;
 import org.dockbox.hartshorn.util.stream.EntryStream;
-import org.dockbox.hartshorn.web.GetRoute;
-import org.dockbox.hartshorn.web.Header;
-import org.dockbox.hartshorn.web.PathParameter;
-import org.dockbox.hartshorn.web.QueryParameter;
-import org.dockbox.hartshorn.web.Router;
+import org.dockbox.hartshorn.web.*;
 import org.dockbox.hartshorn.web.message.RequestAttributes;
+import org.dockbox.hartshorn.web.session.codec.SessionIdCodec;
 
 import java.util.Arrays;
 import java.util.Map;
@@ -44,8 +41,8 @@ public class SampleRouter {
     }
 
     @GetRoute("/session")
-    public String session(Session session) {
-        return String.valueOf(session.id());
+    public String session(Session session, SessionIdCodec<?> codec) {
+        return codec.encode(session.id());
     }
 
     @GetRoute("/validate/{param}")

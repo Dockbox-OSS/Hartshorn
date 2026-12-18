@@ -26,6 +26,16 @@ import org.dockbox.hartshorn.web.message.RequestAttributes;
 
 import java.io.IOException;
 
+/**
+ * Filter to attach {@link WebSessionContext}s to incoming requests. The context mirrors any attached session IDs to the
+ * response. Session contexts are available under the {@link RequestAttributes#REQUEST_SESSION} attribute. Note that the
+ * mere presence of the session context does not guarantee that a session active, this is only the case if the request
+ * carries a valid session ID, or a session is created during the request lifecycle.
+ *
+ * @since 0.8.0
+ *
+ * @author Guus Lieben
+ */
 public class WebSessionFilter extends HttpFilter {
 
     private final SessionManager sessionManager;

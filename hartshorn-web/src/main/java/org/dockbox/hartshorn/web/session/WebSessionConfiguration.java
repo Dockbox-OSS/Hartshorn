@@ -52,12 +52,27 @@ import java.security.SecureRandom;
 import java.time.Clock;
 import java.time.Duration;
 
+/**
+ * Configuration for web sessions, providing various components required for session management. Requires the web server
+ * to be active, and Hartshorn Sessions to be present on the classpath.
+ *
+ * @since 0.8.0
+ *
+ * @author Guus Lieben
+ */
 @Configuration
+@RequiresClass(classes = Session.class)
 @RequiresActivator(UseWebServer.class)
 public class WebSessionConfiguration {
 
     private static final String SESSION_ID_SECURE_RANDOM = "hartshorn.web.session.secure-random";
 
+    /**
+     * Long-based session ID codec, based on the {@link SecureRandom} instance.
+     *
+     * @param secureRandom the secure random instance to use for generating session IDs
+     * @return the session ID codec
+     */
     @Singleton
     @SupportPriority
     @RequiresProperty(name = "hartshorn.web.session.codec", withValue = "long")
@@ -67,6 +82,11 @@ public class WebSessionConfiguration {
         return new LongSessionIdCodec(secureRandom);
     }
 
+    /**
+     * UUID-based session ID codec.
+     *
+     * @return the session ID codec
+     */
     @Singleton
     @SupportPriority
     @RequiresProperty(name = "hartshorn.web.session.codec", withValue = "uuid", matchIfMissing = true)
@@ -108,6 +128,17 @@ public class WebSessionConfiguration {
     ) {
         return new CookieWebSessionIdTransport(cookieName, codec);
     }
+
+    /**
+     * Session manager, responsible for managing sessions.
+     *
+     * @param repository the session repository to use
+     * @param factory the session factory to use
+     * @param codec the session ID codec to use
+     * @param expirationPolicy the session expiration policy to use
+     * @param clock the clock to use for session expiration
+     * @return the session manager
+     */
     @Singleton
     @SupportPriority
     public SessionManager sessionManager (
@@ -118,11 +149,23 @@ public class WebSessionConfiguration {
             Clock clock,
             @Fuzzy ComponentCollection<SessionLifecycleListener> listeners
     ) {
-        StandardSessionManager manager = new StandardSessionManager(repository, factory, codec.generationStrategy(), expirationPolicy, clock);
+        StandardSessionManager manager = new StandardSessionManager(
+                repository,
+                factory,
+                codec.generationStrategy(),
+                expirationPolicy,
+                clock
+        );
         listeners.forEach(manager::addListener);
         return manager;
     }
 
+    /**
+     * Session lifecycle listener to destroy session scopes in the application provider when the session is invalidated.
+     *
+     * @param applicationContext the application context to use for scope destruction
+     * @return the session lifecycle listener
+     */
     @Singleton
     @CompositeMember
     public SessionLifecycleListener sessionScopeCleanup(ApplicationContext applicationContext) {
@@ -145,6 +188,13 @@ public class WebSessionConfiguration {
     ) {
         return new SessionLifecycleLoggingListener(level);
     }
+
+    /**
+     * In-memory session repository, only used as a fallback when no other session repository is available. Not
+     * recommended for production use.
+     *
+     * @return the session repository
+     */
     @Singleton
     @SupportPriority
     @RequiresAbsentBinding(SessionRepository.class)
@@ -152,12 +202,25 @@ public class WebSessionConfiguration {
         return new InMemorySessionRepository();
     }
 
+    /**
+     * Session factory, responsible for creating new sessions.
+     *
+     * @return the session factory
+     */
     @Singleton
     @SupportPriority
     public SessionFactory sessionFactory() {
         return new StandardSessionFactory();
     }
 
+    /**
+     * Secure random instance, can be used for generating session IDs. Defaults to the {@code SHA1PRNG} algorithm.
+     * Lazy-loaded, so only active when the {@link SessionIdCodec} requires it.
+     *
+     * @param algorithm the secure random algorithm to use
+     * @return the secure random instance
+     * @throws NoSuchAlgorithmException if the given algorithm is not available
+     */
     @Singleton(lazy = true)
     @Named(SESSION_ID_SECURE_RANDOM)
     @SupportPriority
@@ -168,6 +231,12 @@ public class WebSessionConfiguration {
         return SecureRandom.getInstance(algorithm);
     }
 
+    /**
+     * Idle-session expiration policy, acting on last access.
+     *
+     * @param idleTimeout the idle timeout for the session
+     * @return the session expiration policy
+     */
     @Singleton
     @SupportPriority
     @RequiresProperty(name = "hartshorn.web.session.expiration.policy", withValue = "idle", matchIfMissing = true)
@@ -177,6 +246,12 @@ public class WebSessionConfiguration {
         return new IdleSessionExpirationPolicy(idleTimeout);
     }
 
+    /**
+     * Absolute-session expiration policy, acting on creation time.
+     *
+     * @param absoluteTimeout the absolute timeout for the session
+     * @return the session expiration policy
+     */
     @Singleton
     @SupportPriority
     @RequiresProperty(name = "hartshorn.web.session.expiration.policy", withValue = "absolute")
@@ -186,6 +261,12 @@ public class WebSessionConfiguration {
         return new AbsoluteSessionExpirationPolicy(absoluteTimeout);
     }
 
+    /**
+     * Clock instance, used for determining the current time, typically consumed by the {@link SessionManager} to
+     * compare session expiration times. Defaults to the system clock.
+     *
+     * @return the clock instance
+     */
     @Singleton
     @SupportPriority
     @RequiresAbsentBinding(Clock.class)
@@ -193,6 +274,13 @@ public class WebSessionConfiguration {
         return Clock.systemUTC();
     }
 
+    /**
+     * Session filter, used to attach session state to requests and optionally responses.
+     *
+     * @param sessionManager the session manager
+     * @param transport the session ID transport
+     * @return the session filter
+     */
     @Singleton
     @CompositeMember
     public Filter sessionFilter(SessionManager sessionManager, WebSessionIdTransport transport) {
@@ -243,6 +331,13 @@ public class WebSessionConfiguration {
             return current;
         };
     }
+
+    /**
+     * Session context, used to optionally retrieve the current session from the request.
+     *
+     * @param request the request
+     * @return the session context
+     */
     @Prototype
     @Scoped(WebRequestScope.class)
     @SupportPriority
@@ -250,6 +345,15 @@ public class WebSessionConfiguration {
         return RequestAttributes.sessionContext(request);
     }
 
+    /**
+     * Current session attached to the request, if available. If the injection point requires the session, it is created
+     * if not already present. If not required, may return {@code null} if the session is absent.
+     *
+     * @param context the session context
+     * @param environment the injector environment
+     * @param injectionPoint the injection point
+     * @return the current session, or {@code null} if not required and absent
+     */
     @Prototype
     @Scoped(WebSessionScope.class)
     @SupportPriority

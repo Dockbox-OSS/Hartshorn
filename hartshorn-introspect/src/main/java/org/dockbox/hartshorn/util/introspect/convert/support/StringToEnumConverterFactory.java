@@ -21,6 +21,8 @@ import org.dockbox.hartshorn.util.introspect.convert.Converter;
 import org.dockbox.hartshorn.util.introspect.convert.ConverterFactory;
 import org.jspecify.annotations.Nullable;
 
+import java.util.Locale;
+
 /**
  * Converts a {@link String} to an {@link Enum}. The {@link Enum} constant is matched by name in a
  * case-sensitive manner. If no match is found, {@code null} is returned.
@@ -63,7 +65,7 @@ public class StringToEnumConverterFactory implements ConverterFactory<String, En
                 return null;
             }
             try {
-                Enum value = Enum.valueOf(this.enumType, source.trim());
+                Enum value = Enum.valueOf(this.enumType, source.trim().toUpperCase(Locale.ROOT));
                 return this.enumType.cast(value);
             } catch (IllegalArgumentException e) {
                 return null;

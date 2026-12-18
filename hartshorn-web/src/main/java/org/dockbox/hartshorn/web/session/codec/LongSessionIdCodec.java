@@ -23,6 +23,15 @@ import org.dockbox.hartshorn.util.option.Option;
 
 import java.security.SecureRandom;
 
+/**
+ * Codec for {@link LongSessionId}, providing a secure random number generator for session ID generation. Number
+ * generation is performed using the provided {@link SecureRandom}, and as such can only guarantee uniqueness if the
+ * provided random number generator is cryptographically secure.
+ *
+ * @since 0.8.0
+ *
+ * @author Guus Lieben
+ */
 public class LongSessionIdCodec implements SessionIdCodec<LongSessionId> {
 
     private final SecureRandom random;
