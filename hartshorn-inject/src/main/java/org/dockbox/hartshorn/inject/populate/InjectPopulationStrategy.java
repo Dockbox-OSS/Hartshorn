@@ -25,7 +25,6 @@ import org.dockbox.hartshorn.inject.InjectionCapableApplication;
 import org.dockbox.hartshorn.inject.InjectorEnvironment;
 import org.dockbox.hartshorn.inject.annotations.Inject;
 import org.dockbox.hartshorn.inject.provider.ComponentProvider;
-import org.dockbox.hartshorn.inject.targets.AnnotatedInjectionPointRequireRule;
 import org.dockbox.hartshorn.inject.targets.ComponentInjectionPoint;
 import org.dockbox.hartshorn.inject.targets.ComponentInjectionPointsResolver;
 import org.dockbox.hartshorn.inject.targets.InjectionPoint;
@@ -86,7 +85,7 @@ public class InjectPopulationStrategy extends AbstractComponentPopulationStrateg
             ComponentKeyResolver componentKeyResolver,
             ComponentInjectionPointsResolver injectionPointsResolver,
             ComponentProvider componentProvider,
-            Set<RequireInjectionPointRule> requiresComponentRules,
+            RequireInjectionPointRule requiresComponentRules,
             Set<InjectParameterResolver> parameterResolvers) {
         super(requiresComponentRules);
         this.componentKeyResolver = componentKeyResolver;
@@ -162,7 +161,7 @@ public class InjectPopulationStrategy extends AbstractComponentPopulationStrateg
                     environment.componentKeyResolver(),
                     environment.injectionPointsResolver(),
                     application.defaultProvider(),
-                    Set.copyOf(configurer.requiresComponentRules.initialize(context)),
+                    environment.requireInjectionPointRule(),
                     Set.copyOf(configurer.parameterResolvers.initialize(context)));
         };
     }
@@ -178,15 +177,6 @@ public class InjectPopulationStrategy extends AbstractComponentPopulationStrateg
      */
     public static class Configurer {
 
-        // checkstyle:off LineLength
-        private final LazyStreamableConfigurer<InjectionCapableApplication, RequireInjectionPointRule>
-                requiresComponentRules = LazyStreamableConfigurer.of(configurer -> {
-            configurer.add(ContextualInitializer.of(application -> {
-                return new AnnotatedInjectionPointRequireRule(
-                        application.environment().configuration());
-            }));
-        });
-
         private final LazyStreamableConfigurer<InjectionCapableApplication, InjectParameterResolver>
                 parameterResolvers = LazyStreamableConfigurer.of(configurer -> {
             configurer.add(ContextualInitializer.of(InjectContextParameterResolver::new));
@@ -194,47 +184,6 @@ public class InjectPopulationStrategy extends AbstractComponentPopulationStrateg
                 return new InjectPropertyParameterResolver(application.defaultProvider());
             }));
         });
-        // checkstyle:on LineLength
-
-        /**
-         * Adds the given {@link RequireInjectionPointRule rules} which determine whether an
-         * injection point is required for a component to be considered valid.
-         *
-         * @param requiresComponentRules the rules to add
-         *
-         * @return this configurer
-         */
-        public Configurer requiresComponentRules(RequireInjectionPointRule... requiresComponentRules) {
-            this.requiresComponentRules.customizer(collection -> collection.addAll(requiresComponentRules));
-            return this;
-        }
-
-        /**
-         * Adds the given {@link RequireInjectionPointRule rules} which determine whether an
-         * injection point is required for a component to be considered valid.
-         *
-         * @param requiresComponentRules the rules to add
-         *
-         * @return this configurer
-         */
-        public Configurer requiresComponentRules(Set<RequireInjectionPointRule> requiresComponentRules) {
-            this.requiresComponentRules.customizer(collection -> collection.addAll(requiresComponentRules));
-            return this;
-        }
-
-        /**
-         * Customizes the {@link RequireInjectionPointRule rules} which determine whether an
-         * injection point is required for a component to be considered valid.
-         *
-         * @param customizer the customizer to apply
-         *
-         * @return this configurer
-         */
-        public Configurer requiresComponentRules(
-                Customizer<StreamableConfigurer<InjectionCapableApplication, RequireInjectionPointRule>> customizer) {
-            this.requiresComponentRules.customizer(customizer);
-            return this;
-        }
 
         /**
          * Adds the given {@link InjectParameterResolver parameter resolvers} which determine how

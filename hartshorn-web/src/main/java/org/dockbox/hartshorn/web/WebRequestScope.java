@@ -18,6 +18,7 @@ package org.dockbox.hartshorn.web;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import org.dockbox.hartshorn.inject.scope.AbstractScope;
 import org.dockbox.hartshorn.inject.scope.DirectScopeKey;
 import org.dockbox.hartshorn.inject.scope.Scope;
 import org.dockbox.hartshorn.inject.scope.ScopeKey;
@@ -25,17 +26,36 @@ import org.dockbox.hartshorn.inject.scope.ScopeKey;
 /**
  * A scope representing a web request and its corresponding response.
  *
- * @param request  The web request.
- * @param response The web response.
- *
- * @since 0.7.0
- *
  * @author Guus Lieben
+ *
+ * @since 0.8.0
  */
-public record WebRequestScope(HttpServletRequest request, HttpServletResponse response) implements Scope {
+public final class WebRequestScope extends AbstractScope {
+
+    private final HttpServletRequest request;
+    private final HttpServletResponse response;
+
+    /**
+     * TODO: Document
+     * @param request  The web request.
+     * @param response The web response.
+     */
+    public WebRequestScope(Scope parent, HttpServletRequest request, HttpServletResponse response) {
+        super(parent);
+        this.request = request;
+        this.response = response;
+    }
 
     @Override
     public ScopeKey installableScopeType() {
         return DirectScopeKey.of(WebRequestScope.class);
+    }
+
+    public HttpServletRequest request() {
+        return request;
+    }
+
+    public HttpServletResponse response() {
+        return response;
     }
 }

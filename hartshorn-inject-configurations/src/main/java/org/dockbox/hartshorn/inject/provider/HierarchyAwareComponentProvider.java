@@ -22,30 +22,18 @@ import org.dockbox.hartshorn.inject.ComponentKey;
 import org.dockbox.hartshorn.inject.ComponentRequestContext;
 import org.dockbox.hartshorn.inject.ComponentResolutionException;
 import org.dockbox.hartshorn.inject.InjectionCapableApplication;
-import org.dockbox.hartshorn.inject.binding.BindingAliasNormalizer;
-import org.dockbox.hartshorn.inject.binding.BindingHierarchy;
-import org.dockbox.hartshorn.inject.binding.HierarchicalAliasCapableBinder;
-import org.dockbox.hartshorn.inject.binding.NestedHierarchyLookup;
-import org.dockbox.hartshorn.inject.binding.ScopeAwareHierarchicalBinder;
-import org.dockbox.hartshorn.inject.processing.ComponentProviderPostProcessor;
-import org.dockbox.hartshorn.inject.processing.ComponentProviderPostProcessorAdapter;
-import org.dockbox.hartshorn.inject.processing.ComponentStoreCallback;
-import org.dockbox.hartshorn.inject.processing.CompositeComponentPostProcessor;
-import org.dockbox.hartshorn.inject.processing.PostConstructingComponentPostProcessor;
+import org.dockbox.hartshorn.inject.binding.*;
+import org.dockbox.hartshorn.inject.processing.*;
 import org.dockbox.hartshorn.inject.processing.construction.ComponentPostConstructor;
 import org.dockbox.hartshorn.inject.provider.singleton.SingletonCache;
-import org.dockbox.hartshorn.inject.provider.strategy.ComponentProcessorComponentProviderStrategy;
-import org.dockbox.hartshorn.inject.provider.strategy.ComponentProviderStrategy;
-import org.dockbox.hartshorn.inject.provider.strategy.InstantiationStrategyComponentProviderStrategy;
-import org.dockbox.hartshorn.inject.provider.strategy.SingletonCacheComponentProviderStrategy;
-import org.dockbox.hartshorn.inject.provider.strategy.StrategyChainComponentProvider;
-import org.dockbox.hartshorn.inject.provider.strategy.UnboundPrototypeComponentProviderStrategy;
+import org.dockbox.hartshorn.inject.provider.strategy.*;
 import org.dockbox.hartshorn.inject.scope.Scope;
 import org.dockbox.hartshorn.util.ApplicationException;
 import org.dockbox.hartshorn.util.collections.MultiMap;
 import org.dockbox.hartshorn.util.configure.Customizer;
 import org.dockbox.hartshorn.util.configure.LazyStreamableConfigurer;
 import org.dockbox.hartshorn.util.configure.StreamableConfigurer;
+import org.jspecify.annotations.Nullable;
 
 /**
  * A {@link ComponentProvider} which is aware of the {@link Scope} in which it is installed, and
@@ -70,6 +58,7 @@ public class HierarchyAwareComponentProvider extends StrategyChainComponentProvi
                 SingletonCacheComponentProvider,
                 NestedHierarchyLookup {
 
+    private final HierarchicalBinderAwareComponentProvider parent;
     private final ComponentProviderPostProcessor processor;
     private final HierarchicalAliasCapableBinder binder;
     private final Scope scope;
@@ -77,6 +66,7 @@ public class HierarchyAwareComponentProvider extends StrategyChainComponentProvi
 
     public HierarchyAwareComponentProvider(
             ComponentRegistryAwareProviderOrchestrator orchestrator,
+            @Nullable HierarchicalBinderAwareComponentProvider parent,
             ComponentPostConstructor postConstructor,
             BindingAliasNormalizer bindingAliasNormalizer,
             InjectionCapableApplication application,
@@ -84,19 +74,27 @@ public class HierarchyAwareComponentProvider extends StrategyChainComponentProvi
             Scope scope) {
         this(
                 application,
+                parent,
                 singletonCache,
-                new ScopeAwareHierarchicalBinder(application, bindingAliasNormalizer, singletonCache, scope),
+                new ScopeAwareHierarchicalBinder(
+                        application,
+                        bindingAliasNormalizer,
+                        singletonCache,
+                        parent != null ? parent.binder() : null,
+                        scope),
                 createProviderPostProcessor(singletonCache, orchestrator, application, postConstructor),
                 scope);
     }
 
     public HierarchyAwareComponentProvider(
             InjectionCapableApplication application,
+            HierarchicalBinderAwareComponentProvider parent,
             SingletonCache singletonCache,
             HierarchicalAliasCapableBinder binder,
             ComponentProviderPostProcessor postProcessor,
             Scope scope) {
         super(application);
+        this.parent = parent;
 
         this.singletonCache = singletonCache;
         this.binder = binder;
@@ -166,9 +164,9 @@ public class HierarchyAwareComponentProvider extends StrategyChainComponentProvi
     }
 
     @Override
-    public <T> BindingHierarchy<T> hierarchy(ComponentKey<T> key, boolean useGlobalIfAbsent) {
+    public <T> BindingHierarchy<T> hierarchy(ComponentKey<T> key, boolean useParentIfAbsent) {
         if (this.binder instanceof NestedHierarchyLookup containedHierarchicalBinder) {
-            return containedHierarchicalBinder.hierarchy(key, useGlobalIfAbsent);
+            return containedHierarchicalBinder.hierarchy(key, useParentIfAbsent);
         }
         return this.binder.hierarchy(key);
     }
@@ -180,6 +178,7 @@ public class HierarchyAwareComponentProvider extends StrategyChainComponentProvi
      * {@link Customizer}.
      *
      * @param orchestrator the orchestrator this provider is part of
+     * @param parent the parent provider, or {@code null} if this is the root provider
      * @param postConstructor the post constructor to use for component post-construction
      * @param bindingAliasNormalizer the binding alias normalizer to use
      * @param application the application this provider is part of
@@ -191,6 +190,7 @@ public class HierarchyAwareComponentProvider extends StrategyChainComponentProvi
      */
     public static HierarchyAwareComponentProvider create(
             ComponentRegistryAwareProviderOrchestrator orchestrator,
+            @Nullable HierarchicalBinderAwareComponentProvider parent,
             ComponentPostConstructor postConstructor,
             BindingAliasNormalizer bindingAliasNormalizer,
             InjectionCapableApplication application,
@@ -213,7 +213,7 @@ public class HierarchyAwareComponentProvider extends StrategyChainComponentProvi
                 .initialize(SimpleSingleElementContext.create(application));
 
         HierarchyAwareComponentProvider provider = new HierarchyAwareComponentProvider(
-                orchestrator, postConstructor, bindingAliasNormalizer, application, singletonCache, scope);
+                orchestrator, parent, postConstructor, bindingAliasNormalizer, application, singletonCache, scope);
         provider.strategies(strategies);
         return provider;
     }

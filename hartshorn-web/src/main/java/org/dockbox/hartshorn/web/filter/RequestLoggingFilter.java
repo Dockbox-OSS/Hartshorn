@@ -23,10 +23,13 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.time.Duration;
+import java.util.HashSet;
+import java.util.Set;
 import org.dockbox.hartshorn.reporting.DiagnosticsPropertyCollector;
 import org.dockbox.hartshorn.reporting.Reportable;
 import org.dockbox.hartshorn.util.Timer;
 import org.dockbox.hartshorn.util.option.Option;
+import org.jspecify.annotations.NonNull;
 import org.slf4j.Logger;
 
 /**
@@ -44,6 +47,7 @@ public class RequestLoggingFilter extends HttpFilter implements Reportable {
     private final boolean includeResponse;
     private final boolean includeDuration;
     private final Logger logger;
+    private final Set<RequestLoggingCustomizer> customizers;
 
     private RequestLoggingFilter(
             boolean includeClientInfo,
@@ -51,13 +55,15 @@ public class RequestLoggingFilter extends HttpFilter implements Reportable {
             boolean includeContentType,
             boolean includeResponse,
             boolean includeDuration,
-            Logger logger) {
+            Logger logger,
+            Set<RequestLoggingCustomizer> customizers) {
         this.includeClientInfo = includeClientInfo;
         this.includeQueryString = includeQueryString;
         this.includeContentType = includeContentType;
         this.includeResponse = includeResponse;
         this.includeDuration = includeDuration;
         this.logger = logger;
+        this.customizers = customizers;
     }
 
     @Override
@@ -81,7 +87,6 @@ public class RequestLoggingFilter extends HttpFilter implements Reportable {
         if (this.includeQueryString && !request.getQueryString().isEmpty()) {
             logMessage.append("?").append(request.getQueryString());
         }
-
         if (this.includeContentType) {
             Option.of(request.getHeader("Content-Type"))
                     .peek(contentType -> logMessage
@@ -89,7 +94,6 @@ public class RequestLoggingFilter extends HttpFilter implements Reportable {
                             .append(contentType)
                             .append("]"));
         }
-
         if (this.includeClientInfo) {
             logMessage
                     .append(" from ")
@@ -97,6 +101,9 @@ public class RequestLoggingFilter extends HttpFilter implements Reportable {
                     .append(":")
                     .append(request.getRemotePort());
         }
+
+        RequestLogProperties requestProperties = createRequestProperties(logMessage);
+        this.customizers.forEach(customizer -> customizer.customizeInbound(request, requestProperties));
 
         this.logger.info(logMessage.toString());
     }
@@ -116,12 +123,22 @@ public class RequestLoggingFilter extends HttpFilter implements Reportable {
                             .append(contentType)
                             .append("]"));
         }
-
         if (this.includeDuration) {
             logMessage.append(" [Duration: ").append(duration.toMillis()).append(" ms]");
         }
-
+        RequestLogProperties requestProperties = createRequestProperties(logMessage);
+        this.customizers.forEach(customizer -> customizer.customizeOutbound(request, response, requestProperties));
         this.logger.info(logMessage.toString());
+    }
+
+    private @NonNull RequestLogProperties createRequestProperties(StringBuilder logMessage) {
+        return new RequestLogProperties() {
+            @Override
+            public RequestLogProperties property(String name, String value) {
+                logMessage.append(" [").append(name).append(": ").append(value).append("]");
+                return this;
+            }
+        };
     }
 
     /**
@@ -150,6 +167,8 @@ public class RequestLoggingFilter extends HttpFilter implements Reportable {
      * @author Guus Lieben
      */
     public static class Builder {
+
+        private final Set<RequestLoggingCustomizer> customizers = new HashSet<>();
 
         private boolean includeClientInfo = true;
         private boolean includeQueryString = false;
@@ -214,6 +233,17 @@ public class RequestLoggingFilter extends HttpFilter implements Reportable {
         }
 
         /**
+         * Adds the given customizer to the request logging.
+         *
+         * @param customizer The customizer to add.
+         * @return The builder instance.
+         */
+        public Builder customizer(RequestLoggingCustomizer customizer) {
+            this.customizers.add(customizer);
+            return this;
+        }
+
+        /**
          * Builds the {@link RequestLoggingFilter} with the configured options.
          *
          * @param logger The logger to use for logging messages.
@@ -226,7 +256,8 @@ public class RequestLoggingFilter extends HttpFilter implements Reportable {
                     this.includeContentType,
                     this.includeResponse,
                     this.includeDuration,
-                    logger);
+                    logger,
+                    this.customizers);
         }
     }
 }

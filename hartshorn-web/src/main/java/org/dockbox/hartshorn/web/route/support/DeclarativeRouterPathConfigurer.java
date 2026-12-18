@@ -18,9 +18,9 @@ package org.dockbox.hartshorn.web.route.support;
 
 import java.util.List;
 import java.util.function.Predicate;
-import org.dockbox.hartshorn.inject.InjectionCapableApplication;
 import org.dockbox.hartshorn.inject.component.ComponentContainer;
 import org.dockbox.hartshorn.inject.component.ComponentRegistry;
+import org.dockbox.hartshorn.launchpad.ApplicationContext;
 import org.dockbox.hartshorn.util.introspect.convert.ConversionService;
 import org.dockbox.hartshorn.util.introspect.view.MethodView;
 import org.dockbox.hartshorn.util.option.Option;
@@ -30,6 +30,7 @@ import org.dockbox.hartshorn.web.response.ResponseHandler;
 import org.dockbox.hartshorn.web.route.HandlerMappingRegistrar;
 import org.dockbox.hartshorn.web.route.RequestHandler;
 import org.dockbox.hartshorn.web.route.RouterCustomizer;
+import org.dockbox.hartshorn.web.route.RouterMethodScopeCustomizer;
 import org.dockbox.hartshorn.web.spec.PathSpec;
 import org.dockbox.hartshorn.web.spec.parser.PathParser;
 
@@ -45,7 +46,8 @@ public class DeclarativeRouterPathConfigurer implements RouterCustomizer {
     private final PathSpec basePath;
     private final ComponentRegistry componentRegistry;
     private final ConversionService conversionService;
-    private final InjectionCapableApplication application;
+    private final Iterable<RouterMethodScopeCustomizer> scopeCustomizers;
+    private final ApplicationContext application;
     private final ResponseHandler responseHandler;
     private final PathParser pathParser;
 
@@ -53,9 +55,21 @@ public class DeclarativeRouterPathConfigurer implements RouterCustomizer {
             PathSpec basePath,
             ComponentRegistry componentRegistry,
             ConversionService conversionService,
-            InjectionCapableApplication application,
+            ApplicationContext application,
             ResponseHandler responseHandler,
             PathParser pathParser) {
+        this(basePath, componentRegistry, conversionService, application, responseHandler, pathParser, List.of());
+    }
+
+    public DeclarativeRouterPathConfigurer(
+            PathSpec basePath,
+            ComponentRegistry componentRegistry,
+            ConversionService conversionService,
+            ApplicationContext application,
+            ResponseHandler responseHandler,
+            PathParser pathParser,
+            Iterable<RouterMethodScopeCustomizer> scopeCustomizers) {
+        this.scopeCustomizers = scopeCustomizers;
         this.basePath = basePath;
         this.componentRegistry = componentRegistry;
         this.conversionService = conversionService;
@@ -78,7 +92,7 @@ public class DeclarativeRouterPathConfigurer implements RouterCustomizer {
                 container.type().methods().annotatedWith(HttpRoute.class);
         for (MethodView<?, ?> routeMethod : routeMethods) {
             RequestHandler handler = new RouterMethodRequestHandler<>(
-                    this.application, this.conversionService, this.responseHandler, routeMethod);
+                    this.application, this.conversionService, this.responseHandler, routeMethod, this.scopeCustomizers);
             HttpRoute httpRoute = routeMethod
                     .annotations()
                     .get(HttpRoute.class)

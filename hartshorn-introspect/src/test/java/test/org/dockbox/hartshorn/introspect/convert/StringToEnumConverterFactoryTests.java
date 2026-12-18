@@ -33,10 +33,17 @@ class StringToEnumConverterFactoryTests {
     }
 
     @Test
-    void matchingNameIgnoreCaseCanNotConvert() {
+    void matchingNameIgnoreCaseCanConvert() {
         Converter<String, Color> converter = createConverter();
         Color red = converter.convert("red");
-        assertThat(red).isNull();
+        assertThat(red).isNotNull().isSameAs(Color.RED);
+    }
+
+    @Test
+    void matchingNameIgnoreCaseNonConventionalCanConvert() {
+        Converter<String, Color> converter = createConverter();
+        Color red = converter.convert("purple");
+        assertThat(red).isNotNull().isSameAs(Color.Purple);
     }
 
     @Test
@@ -55,5 +62,6 @@ class StringToEnumConverterFactoryTests {
         RED,
         GREEN,
         BLUE,
+        Purple,
     }
 }

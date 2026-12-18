@@ -1,5 +1,5 @@
 /*
- * Copyright 2019-2025 the original author or authors.
+ * Copyright 2019-2026 the original author or authors.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -16,6 +16,7 @@
 
 package org.dockbox.hartshorn.inject.provider;
 
+import java.util.Set;
 import org.dockbox.hartshorn.inject.processing.HierarchicalBinderProcessorRegistry;
 import org.dockbox.hartshorn.inject.scope.Scope;
 
@@ -53,4 +54,21 @@ public interface ComponentProviderOrchestrator extends PostProcessingComponentPr
      * @return {@code true} if a provider exists for the specified scope, {@code false} otherwise
      */
     boolean containsScope(Scope scope);
+
+    /**
+     * Destroys the component provider for the specified scope, removing all components bound to
+     * that scope.
+     *
+     * @param scope the scope for which to destroy the provider
+     *
+     * @return {@code true} if the provider was destroyed, {@code false} otherwise
+     */
+    boolean destroyScope(Scope scope);
+
+    /**
+     * Returns all scopes for which a component provider exists.
+     *
+     * @return all scopes for which a component provider exists
+     */
+    Set<Scope> scopes();
 }

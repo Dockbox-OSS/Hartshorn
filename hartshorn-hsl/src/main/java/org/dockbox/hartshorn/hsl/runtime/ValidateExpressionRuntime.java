@@ -28,6 +28,7 @@ import org.dockbox.hartshorn.hsl.customizer.ExpressionCustomizer;
 import org.dockbox.hartshorn.hsl.interpreter.ResultCollector;
 import org.dockbox.hartshorn.launchpad.ApplicationContext;
 import org.dockbox.hartshorn.util.option.Option;
+import org.dockbox.hartshorn.util.stream.StreamGatherers;
 
 /**
  * A customized runtime specifically targeted at evaluating single expressions. This makes use of
@@ -96,8 +97,7 @@ public class ValidateExpressionRuntime extends StandardRuntime {
     public static List<Statement> actualStatements(ExpressionScript expressionScript, boolean excludeModuleStatements) {
         List<Statement> statements = expressionScript.scriptContext().statements();
         List<TestStatement> testStatements = statements.stream()
-                .filter(statement -> statement instanceof TestStatement)
-                .map(TestStatement.class::cast)
+                .gather(StreamGatherers.filterByType(TestStatement.class))
                 .toList();
         if (testStatements.size() == 1) {
             BlockStatement body = testStatements.getFirst().body();

@@ -16,31 +16,12 @@
 
 package org.dockbox.hartshorn.inject.provider;
 
-import java.util.Collection;
-import java.util.Collections;
-import java.util.Map;
-import java.util.WeakHashMap;
+import java.util.*;
 import java.util.function.Function;
-import org.dockbox.hartshorn.inject.ComponentKey;
-import org.dockbox.hartshorn.inject.ComponentRequestContext;
-import org.dockbox.hartshorn.inject.ContextKey;
-import org.dockbox.hartshorn.inject.DefaultFallbackCompatibleContext;
-import org.dockbox.hartshorn.inject.InjectionCapableApplication;
-import org.dockbox.hartshorn.inject.SimpleComponentKeyMatcher;
-import org.dockbox.hartshorn.inject.binding.AliasBindingFunction;
-import org.dockbox.hartshorn.inject.binding.AliasCapableBinder;
-import org.dockbox.hartshorn.inject.binding.Binder;
-import org.dockbox.hartshorn.inject.binding.BindingAliasNormalizer;
-import org.dockbox.hartshorn.inject.binding.BindingHierarchy;
-import org.dockbox.hartshorn.inject.binding.DefaultBindingAliasNormalizer;
-import org.dockbox.hartshorn.inject.binding.HierarchicalBinder;
+import org.dockbox.hartshorn.inject.*;
+import org.dockbox.hartshorn.inject.binding.*;
 import org.dockbox.hartshorn.inject.component.ComponentRegistry;
-import org.dockbox.hartshorn.inject.processing.ComponentProcessorRegistry;
-import org.dockbox.hartshorn.inject.processing.CompositeHierarchicalBinderPostProcessor;
-import org.dockbox.hartshorn.inject.processing.ConcurrentHierarchicalBinderProcessorRegistry;
-import org.dockbox.hartshorn.inject.processing.HierarchicalBinderPostProcessor;
-import org.dockbox.hartshorn.inject.processing.HierarchicalBinderProcessorRegistry;
-import org.dockbox.hartshorn.inject.processing.MultiMapComponentProcessorRegistry;
+import org.dockbox.hartshorn.inject.processing.*;
 import org.dockbox.hartshorn.inject.processing.construction.AnnotatedMethodComponentPostConstructor;
 import org.dockbox.hartshorn.inject.processing.construction.ComponentPostConstructor;
 import org.dockbox.hartshorn.inject.provider.singleton.ConcurrentHashSingletonCache;
@@ -108,8 +89,12 @@ public class HierarchicalComponentProviderOrchestrator extends DefaultFallbackCo
      */
     @NonNull
     protected HierarchicalAliasBinderAwareComponentProvider createComponentProvider(Scope scope) {
+        HierarchicalBinderAwareComponentProvider parentProvider =
+                scope.parent().map(this::getOrCreateProvider).orNull();
+
         HierarchicalAliasBinderAwareComponentProvider provider = HierarchyAwareComponentProvider.create(
                 this,
+                parentProvider,
                 this.postConstructor,
                 this.bindingAliasNormalizer,
                 this.application,
@@ -227,13 +212,29 @@ public class HierarchicalComponentProviderOrchestrator extends DefaultFallbackCo
     }
 
     @Override
-    public HierarchicalComponentProvider applicationProvider() {
+    public HierarchicalAliasBinderAwareComponentProvider applicationProvider() {
         return this.getOrCreateProvider(this.applicationScope);
     }
 
     @Override
     public boolean containsScope(Scope scopeKey) {
         return this.scopedProviders.containsKey(scopeKey);
+    }
+
+    @Override
+    public boolean destroyScope(Scope scope) {
+        // Destroy direct children, and their children, and so on
+        for (Scope potentialChild : this.scopedProviders.keySet()) {
+            if (potentialChild.parent().test(parent -> parent == scope)) {
+                this.destroyScope(potentialChild);
+            }
+        }
+        return this.scopedProviders.remove(scope) != null;
+    }
+
+    @Override
+    public Set<Scope> scopes() {
+        return Set.copyOf(this.scopedProviders.keySet());
     }
 
     /**

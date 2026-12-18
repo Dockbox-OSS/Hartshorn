@@ -25,6 +25,7 @@ import org.dockbox.hartshorn.inject.annotations.Inject;
 import org.dockbox.hartshorn.inject.annotations.configuration.Configuration;
 import org.dockbox.hartshorn.inject.annotations.configuration.Scoped;
 import org.dockbox.hartshorn.inject.annotations.configuration.Singleton;
+import org.dockbox.hartshorn.inject.scope.AbstractContextScope;
 import org.dockbox.hartshorn.inject.scope.DirectScopeKey;
 import org.dockbox.hartshorn.inject.scope.Scope;
 import org.dockbox.hartshorn.inject.scope.ScopeKey;
@@ -47,7 +48,7 @@ class ScopedInjectionTests {
     @Test
     @DisplayName("Scoped requests of unmanaged components should have dependencies from the same scope")
     void scopedRequestOfUnmanagedComponentHasScopedDependencies() {
-        TestScope scope = new TestScope();
+        TestScope scope = new TestScope(this.applicationContext.scope());
 
         ComponentKey<String> scopedStringKey =
                 ComponentKey.builder(String.class).scope(scope).build();
@@ -77,7 +78,7 @@ class ScopedInjectionTests {
     @Test
     @DisplayName("Scoped requests of components with context dependencies should have the scoped context")
     void scopedRequestOfUnmanagedComponentWithScopeContextHasScopedContext() {
-        TestScope scope = new TestScope();
+        TestScope scope = new TestScope(this.applicationContext.scope());
         scope.addContext(new SampleContext("test"));
         this.applicationContext.addContext(new SampleContext("application"));
 
@@ -95,7 +96,7 @@ class ScopedInjectionTests {
     @DisplayName(
             "Scoped requests of components with context dependencies which are absent in the scope context should have global context")
     void scopedRequestOfUnmanagedComponentWithAbsentContextHasGlobalContext() {
-        TestScope scope = new TestScope();
+        TestScope scope = new TestScope(this.applicationContext.scope());
         this.applicationContext.addContext(new SampleContext("application"));
 
         ComponentKey<TestComponent> scopedComponentKey =
@@ -111,7 +112,7 @@ class ScopedInjectionTests {
     @Test
     @DisplayName("Managed components should always be application scoped, even if the request is scoped")
     void scopedRequestOfManagedComponentIsApplicationRedirect() {
-        TestScope scope = new TestScope();
+        TestScope scope = new TestScope(this.applicationContext.scope());
 
         ComponentKey<TestManagedComponent> scopedManagedComponentKey =
                 ComponentKey.builder(TestManagedComponent.class).scope(scope).build();
@@ -130,9 +131,9 @@ class ScopedInjectionTests {
     @DisplayName(
             "Scoped requests with the same scope type but different scope instances should yield different components")
     void scopedRequestOfDifferentContextWithSameTypeIsDifferentComponent() {
-        TestScope scope1 = new TestScope();
+        TestScope scope1 = new TestScope(this.applicationContext.scope());
         scope1.addContext(new SampleContext("test1"));
-        TestScope scope2 = new TestScope();
+        TestScope scope2 = new TestScope(this.applicationContext.scope());
         scope2.addContext(new SampleContext("test2"));
 
         ComponentKey<TestComponent> scopedComponentKey1 =
@@ -185,7 +186,11 @@ class ScopedInjectionTests {
         }
     }
 
-    public static class TestScope extends DefaultContext implements Scope {
+    public static class TestScope extends AbstractContextScope {
+
+        public TestScope(Scope parent) {
+            super(parent);
+        }
 
         @Override
         public ScopeKey installableScopeType() {

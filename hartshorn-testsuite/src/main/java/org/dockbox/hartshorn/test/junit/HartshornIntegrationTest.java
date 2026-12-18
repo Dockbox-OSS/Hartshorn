@@ -133,6 +133,14 @@ public @interface HartshornIntegrationTest {
     boolean includeBasePackages() default true;
 
     /**
+     * Whether to include environment type resources ({@code META-INF/hartshorn.environment.types}) Defaults to
+     * {@code true}.
+     *
+     * @return whether to include environment type resources
+     */
+    boolean includeEnvironmentTypeResources() default true;
+
+    /**
      * Sets the main class to use. Depending on the type of application environment, this may
      * require the class to have relevant {@link ModuleActivator module activators}. Alternative
      * metadata sources may be used, depending on the application environment.

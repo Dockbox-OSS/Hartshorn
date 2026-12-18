@@ -43,7 +43,7 @@ public class TestHierarchicalBinder extends SimpleHierarchicalBinder {
         InjectorConfiguration configuration =
                 ImmutableInjectorConfiguration.create(Customizer.useDefaults()).initialize(propertyRegistry);
         ComponentKeyMatcher componentKeyMatcher = SimpleComponentKeyMatcher.create(configuration);
-        super(null, new DefaultBindingAliasNormalizer(), new ConcurrentHashSingletonCache(componentKeyMatcher));
+        super(null, new DefaultBindingAliasNormalizer(), new ConcurrentHashSingletonCache(componentKeyMatcher), null);
     }
 
     @Override

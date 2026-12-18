@@ -99,19 +99,19 @@ public class InstantiationStrategyComponentProviderStrategy implements Component
     }
 
     private <T> BindingHierarchy<T> hierarchy(
-            ComponentProvider componentProvider, ComponentKey<T> key, boolean useGlobalIfAbsent) {
+            ComponentProvider componentProvider, ComponentKey<T> key, boolean useParentIfAbsent) {
         return switch (componentProvider) {
-            case HierarchyLookup hierarchyLookup -> this.hierarchy(hierarchyLookup, key, useGlobalIfAbsent);
+            case HierarchyLookup hierarchyLookup -> this.hierarchy(hierarchyLookup, key, useParentIfAbsent);
             case BinderAwareComponentProvider binderAwareProvider
             when binderAwareProvider.binder() instanceof HierarchicalBinder hierarchicalBinder ->
-                this.hierarchy(hierarchicalBinder, key, useGlobalIfAbsent);
+                this.hierarchy(hierarchicalBinder, key, useParentIfAbsent);
             default -> null;
         };
     }
 
-    private <T> BindingHierarchy<T> hierarchy(HierarchyLookup lookup, ComponentKey<T> key, boolean useGlobalIfAbsent) {
+    private <T> BindingHierarchy<T> hierarchy(HierarchyLookup lookup, ComponentKey<T> key, boolean useParentIfAbsent) {
         if (lookup instanceof NestedHierarchyLookup containedLookup) {
-            return containedLookup.hierarchy(key, useGlobalIfAbsent);
+            return containedLookup.hierarchy(key, useParentIfAbsent);
         }
         return lookup.hierarchy(key);
     }

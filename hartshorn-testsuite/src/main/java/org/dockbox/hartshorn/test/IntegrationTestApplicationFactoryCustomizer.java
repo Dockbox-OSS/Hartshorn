@@ -18,11 +18,7 @@ package org.dockbox.hartshorn.test;
 
 import java.lang.annotation.Annotation;
 import java.lang.reflect.AnnotatedElement;
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Set;
+import java.util.*;
 import org.dockbox.hartshorn.inject.ImmutableInjectorConfiguration;
 import org.dockbox.hartshorn.inject.ObjectFactory;
 import org.dockbox.hartshorn.inject.ReflectionObjectFactory;
@@ -116,6 +112,7 @@ public record IntegrationTestApplicationFactoryCustomizer(
                 config.addAll(testDecorator.excludePackages());
             });
             constructor.includeBasePackages(testDecorator.includeBasePackages());
+            constructor.includeEnvironmentTypeResources(testDecorator.includeEnvironmentTypeResources());
         }
 
         registerStandaloneComponents(constructor, element);

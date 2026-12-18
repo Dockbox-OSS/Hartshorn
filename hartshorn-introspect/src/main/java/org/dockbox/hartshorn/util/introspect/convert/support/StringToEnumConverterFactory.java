@@ -16,6 +16,7 @@
 
 package org.dockbox.hartshorn.util.introspect.convert.support;
 
+import java.util.Arrays;
 import org.dockbox.hartshorn.context.Context;
 import org.dockbox.hartshorn.util.introspect.convert.Converter;
 import org.dockbox.hartshorn.util.introspect.convert.ConverterFactory;
@@ -63,8 +64,12 @@ public class StringToEnumConverterFactory implements ConverterFactory<String, En
                 return null;
             }
             try {
-                Enum value = Enum.valueOf(this.enumType, source.trim());
-                return this.enumType.cast(value);
+                String name = source.trim();
+                return Arrays.stream(this.enumType.getEnumConstants())
+                        .filter(value -> value.name().equalsIgnoreCase(name))
+                        .findFirst()
+                        .orElseThrow(() -> new IllegalArgumentException(
+                                "No enum constant " + this.enumType.getName() + "." + source));
             } catch (IllegalArgumentException e) {
                 return null;
             }

@@ -41,7 +41,7 @@ public class ScopesLaunchpadDemo {
         ApplicationContext applicationContext
     ) {
         // Creating a custom scope instance is simple, all you need is a unique instance of your scope.
-        CustomMessageScope customMessageScope = new CustomMessageScope("a custom scope");
+        CustomMessageScope customMessageScope = new CustomMessageScope(applicationContext.scope(), "a custom scope");
 
         // Requesting a component with an explicit scope uses that scope for resolution. If there
         // is no component configuration in that scope, the default application scope will be used
@@ -69,7 +69,7 @@ public class ScopesLaunchpadDemo {
         // useful for things like request scopes, where each (possibly parallel) request should have its
         // own scope instance.
         CustomMessageScope secondCustomMessageScope =
-            new CustomMessageScope("another custom scope");
+            new CustomMessageScope(applicationContext.scope(), "another custom scope");
         String anotherScopedMessage = applicationContext.get(ComponentKey.builder(String.class)
             .scope(secondCustomMessageScope)
             .build());

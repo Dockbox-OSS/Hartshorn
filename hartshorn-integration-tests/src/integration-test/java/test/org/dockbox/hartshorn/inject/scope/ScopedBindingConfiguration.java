@@ -19,6 +19,7 @@ package test.org.dockbox.hartshorn.inject.scope;
 import org.dockbox.hartshorn.inject.annotations.configuration.Configuration;
 import org.dockbox.hartshorn.inject.annotations.configuration.Scoped;
 import org.dockbox.hartshorn.inject.annotations.configuration.Singleton;
+import org.dockbox.hartshorn.inject.scope.AbstractScope;
 import org.dockbox.hartshorn.inject.scope.DirectScopeKey;
 import org.dockbox.hartshorn.inject.scope.Scope;
 import org.dockbox.hartshorn.inject.scope.ScopeKey;
@@ -32,7 +33,11 @@ public class ScopedBindingConfiguration {
         return "test";
     }
 
-    public static class SampleScope implements Scope {
+    public static class SampleScope extends AbstractScope {
+
+        public SampleScope(Scope parent) {
+            super(parent);
+        }
 
         @Override
         public ScopeKey installableScopeType() {

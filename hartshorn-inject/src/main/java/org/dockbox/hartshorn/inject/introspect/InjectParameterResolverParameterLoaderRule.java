@@ -16,11 +16,9 @@
 
 package org.dockbox.hartshorn.inject.introspect;
 
-import org.dockbox.hartshorn.inject.InjectorConfiguration;
 import org.dockbox.hartshorn.inject.populate.ComponentRequiredException;
 import org.dockbox.hartshorn.inject.populate.InjectParameterResolver;
 import org.dockbox.hartshorn.inject.populate.PopulateComponentContext;
-import org.dockbox.hartshorn.inject.targets.AnnotatedInjectionPointRequireRule;
 import org.dockbox.hartshorn.inject.targets.InjectionPoint;
 import org.dockbox.hartshorn.inject.targets.RequireInjectionPointRule;
 import org.dockbox.hartshorn.util.introspect.util.ParameterLoaderRule;
@@ -46,9 +44,9 @@ public class InjectParameterResolverParameterLoaderRule
     private final InjectParameterResolver parameterResolver;
 
     public InjectParameterResolverParameterLoaderRule(
-            InjectParameterResolver parameterResolver, InjectorConfiguration configuration) {
+            InjectParameterResolver parameterResolver, RequireInjectionPointRule requireRule) {
         this.parameterResolver = parameterResolver;
-        this.requireRule = new AnnotatedInjectionPointRequireRule(configuration);
+        this.requireRule = requireRule;
     }
 
     @Override

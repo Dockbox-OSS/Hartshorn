@@ -75,7 +75,7 @@ public class RequestRoutingServlet extends HttpServlet {
             fullPath += req.getPathInfo();
         }
         if (pathSpec.matches(fullPath, pathParameters) && this.handlers.containsKey(method)) {
-            RequestAttributes.setPathParameters(req, pathParameters);
+            req.setAttribute(RequestAttributes.REQUEST_PATH_PARAMETERS, pathParameters);
             try {
                 this.handlers.get(method).handle(req, resp);
                 resp.flushBuffer();

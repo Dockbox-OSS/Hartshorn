@@ -28,6 +28,7 @@ import org.dockbox.hartshorn.util.collections.MultiMap;
 import org.dockbox.hartshorn.util.collections.UnmodifiableMultiMap;
 import org.dockbox.hartshorn.util.option.Option;
 import org.dockbox.hartshorn.util.types.TypeUtils;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Standard implementation of {@link HierarchicalBinder}, with additional support for aliasing and
@@ -42,16 +43,19 @@ public class SimpleHierarchicalBinder implements HierarchicalAliasCapableBinder,
     private final InjectionCapableApplication application;
     private final BindingAliasNormalizer bindingAliasNormalizer;
     private final SingletonCache singletonCache;
+    private final @Nullable HierarchicalBinder parentBinder;
 
     private HierarchyCache hierarchyCache;
 
     public SimpleHierarchicalBinder(
             InjectionCapableApplication application,
             BindingAliasNormalizer bindingAliasNormalizer,
-            SingletonCache singletonCache) {
+            SingletonCache singletonCache,
+            @Nullable HierarchicalBinder parentBinder) {
         this.application = application;
         this.bindingAliasNormalizer = bindingAliasNormalizer;
         this.singletonCache = singletonCache;
+        this.parentBinder = parentBinder;
     }
 
     /**
@@ -70,8 +74,8 @@ public class SimpleHierarchicalBinder implements HierarchicalAliasCapableBinder,
      */
     public HierarchyCache hierarchyCache() {
         if (this.hierarchyCache == null) {
-            this.hierarchyCache = new HierarchyCache(
-                    this.application.environment().configuration(), this.application.defaultBinder(), this);
+            this.hierarchyCache =
+                    new HierarchyCache(this.application.environment().configuration(), this.parentBinder, this);
         }
         return this.hierarchyCache;
     }
@@ -131,13 +135,13 @@ public class SimpleHierarchicalBinder implements HierarchicalAliasCapableBinder,
 
     @Override
     public <T> BindingHierarchy<T> hierarchy(ComponentKey<T> key) {
-        return this.hierarchy(key, false);
+        return this.hierarchy(key, true);
     }
 
     @Override
-    public <T> BindingHierarchy<T> hierarchy(ComponentKey<T> key, boolean useGlobalIfAbsent) {
+    public <T> BindingHierarchy<T> hierarchy(ComponentKey<T> key, boolean useParentIfAbsent) {
         HierarchyCache cache = this.hierarchyCache();
-        BindingHierarchy<?> hierarchy = cache.getOrComputeHierarchy(key, useGlobalIfAbsent);
+        BindingHierarchy<?> hierarchy = cache.getOrComputeHierarchy(key, useParentIfAbsent);
         BindingHierarchy<T> adjustedHierarchy = TypeUtils.unchecked(hierarchy, BindingHierarchy.class);
         // onUpdate callback is purely so updates will still be saved even if the reference is lost
         if (adjustedHierarchy instanceof SubscribableBindingHierarchy

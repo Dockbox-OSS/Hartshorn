@@ -58,7 +58,7 @@ class ScopeBindingTests {
     void applicationBindingIsAccessibleFromScope() {
         this.applicationContext.bind(String.class).singleton("test");
 
-        Scope scope = ScopeAdapter.of(new Object());
+        Scope scope = ScopeAdapter.of(this.applicationContext.scope(), new Object());
         ComponentKey<String> key =
                 ComponentKey.builder(String.class).scope(scope).build();
 
@@ -70,8 +70,9 @@ class ScopeBindingTests {
     @TestComponents(ScopedBindingConfiguration.class)
     void configurationScopedValuesAreInstalled() {
         String applicationScope = this.applicationContext.get(String.class);
-        String scopedValue = this.applicationContext.get(
-                ComponentKey.builder(String.class).scope(new SampleScope()).build());
+        String scopedValue = this.applicationContext.get(ComponentKey.builder(String.class)
+                .scope(new SampleScope(this.applicationContext.scope()))
+                .build());
         assertThat(applicationScope).isEmpty();
         assertThat(scopedValue).isEqualTo("test");
     }

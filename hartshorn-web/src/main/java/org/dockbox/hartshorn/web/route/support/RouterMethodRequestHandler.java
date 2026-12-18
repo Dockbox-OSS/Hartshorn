@@ -18,8 +18,10 @@ package org.dockbox.hartshorn.web.route.support;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
-import org.dockbox.hartshorn.inject.InjectionCapableApplication;
+import java.util.List;
 import org.dockbox.hartshorn.inject.introspect.InjectorExecutableInvocationAdapter;
+import org.dockbox.hartshorn.inject.scope.Scope;
+import org.dockbox.hartshorn.launchpad.ApplicationContext;
 import org.dockbox.hartshorn.reporting.DiagnosticsPropertyCollector;
 import org.dockbox.hartshorn.reporting.Reportable;
 import org.dockbox.hartshorn.util.describe.ObjectDescriber;
@@ -29,6 +31,7 @@ import org.dockbox.hartshorn.util.option.Option;
 import org.dockbox.hartshorn.web.WebRequestScope;
 import org.dockbox.hartshorn.web.response.ResponseHandler;
 import org.dockbox.hartshorn.web.route.RequestHandler;
+import org.dockbox.hartshorn.web.route.RouterMethodScopeCustomizer;
 import org.dockbox.hartshorn.web.route.rules.HeaderValueParameterLoaderRule;
 import org.dockbox.hartshorn.web.route.rules.PathParameterValueParameterLoaderRule;
 import org.dockbox.hartshorn.web.route.rules.QueryParameterValueParameterLoaderRule;
@@ -46,16 +49,27 @@ import org.dockbox.hartshorn.web.route.rules.QueryParameterValueParameterLoaderR
  */
 public class RouterMethodRequestHandler<P, R> implements RequestHandler, Reportable {
 
-    private final InjectionCapableApplication application;
+    private final Iterable<RouterMethodScopeCustomizer> scopeCustomizers;
+    private final ApplicationContext application;
     private final ConversionService conversionService;
     private final ResponseHandler responseHandler;
     private final MethodView<P, R> methodView;
 
     public RouterMethodRequestHandler(
-            InjectionCapableApplication application,
+            ApplicationContext application,
             ConversionService conversionService,
             ResponseHandler responseHandler,
             MethodView<P, R> methodView) {
+        this(application, conversionService, responseHandler, methodView, List.of());
+    }
+
+    public RouterMethodRequestHandler(
+            ApplicationContext application,
+            ConversionService conversionService,
+            ResponseHandler responseHandler,
+            MethodView<P, R> methodView,
+            Iterable<RouterMethodScopeCustomizer> scopeCustomizers) {
+        this.scopeCustomizers = scopeCustomizers;
         this.application = application;
         this.conversionService = conversionService;
         this.responseHandler = responseHandler;
@@ -64,7 +78,7 @@ public class RouterMethodRequestHandler<P, R> implements RequestHandler, Reporta
 
     @Override
     public void handle(HttpServletRequest request, HttpServletResponse response) throws Exception {
-        WebRequestScope scope = new WebRequestScope(request, response);
+        Scope scope = prepareScope(request, response);
         var adapter = new InjectorExecutableInvocationAdapter(this.application)
                 .scope(scope)
                 .addParameterLoaderRule(new HeaderValueParameterLoaderRule<>(request, this.conversionService))
@@ -77,6 +91,7 @@ public class RouterMethodRequestHandler<P, R> implements RequestHandler, Reporta
         try {
             Option<R> result = adapter.invoke(this.methodView, instance);
             this.responseHandler.handleResponse(request, response, result.orNull());
+            this.application.defaultProvider().destroyScope(scope);
         } catch (Exception e) {
             // Will be handled upstream
             throw e;
@@ -84,6 +99,15 @@ public class RouterMethodRequestHandler<P, R> implements RequestHandler, Reporta
             // Will be handled upstream
             throw new Exception(t);
         }
+    }
+
+    private Scope prepareScope(HttpServletRequest request, HttpServletResponse response) {
+        WebRequestScope scope = new WebRequestScope(this.application.scope(), request, response);
+        Scope current = scope;
+        for (RouterMethodScopeCustomizer customizer : this.scopeCustomizers) {
+            current = customizer.configure(scope, current);
+        }
+        return current;
     }
 
     @Override

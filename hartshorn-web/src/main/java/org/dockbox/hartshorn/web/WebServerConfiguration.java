@@ -24,12 +24,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.stream.Collectors;
-import org.dockbox.hartshorn.inject.InjectionCapableApplication;
-import org.dockbox.hartshorn.inject.annotations.CompositeMember;
-import org.dockbox.hartshorn.inject.annotations.Fuzzy;
-import org.dockbox.hartshorn.inject.annotations.PropertyValue;
-import org.dockbox.hartshorn.inject.annotations.Required;
-import org.dockbox.hartshorn.inject.annotations.SupportPriority;
+import org.dockbox.hartshorn.inject.annotations.*;
 import org.dockbox.hartshorn.inject.annotations.configuration.Configuration;
 import org.dockbox.hartshorn.inject.annotations.configuration.Prototype;
 import org.dockbox.hartshorn.inject.annotations.configuration.Scoped;
@@ -39,6 +34,7 @@ import org.dockbox.hartshorn.inject.component.ComponentRegistry;
 import org.dockbox.hartshorn.inject.condition.support.RequiresAbsentBinding;
 import org.dockbox.hartshorn.inject.condition.support.RequiresClass;
 import org.dockbox.hartshorn.inject.condition.support.RequiresProperty;
+import org.dockbox.hartshorn.launchpad.ApplicationContext;
 import org.dockbox.hartshorn.launchpad.annotations.LoggerMeta;
 import org.dockbox.hartshorn.launchpad.condition.RequiresActivator;
 import org.dockbox.hartshorn.launchpad.lifecycle.LifecycleObserver;
@@ -51,6 +47,7 @@ import org.dockbox.hartshorn.web.error.ConfigurableRequestErrorHandler;
 import org.dockbox.hartshorn.web.error.ErrorHandlerRegistry;
 import org.dockbox.hartshorn.web.error.RequestErrorHandler;
 import org.dockbox.hartshorn.web.error.SimpleErrorHandlerRegistry;
+import org.dockbox.hartshorn.web.filter.RequestLoggingCustomizer;
 import org.dockbox.hartshorn.web.filter.RequestLoggingFilter;
 import org.dockbox.hartshorn.web.report.WebServerDiagnosticsReporter;
 import org.dockbox.hartshorn.web.response.HttpMessageConverter;
@@ -59,13 +56,7 @@ import org.dockbox.hartshorn.web.response.SimpleResponseHandler;
 import org.dockbox.hartshorn.web.response.support.JacksonHttpMessageConverter;
 import org.dockbox.hartshorn.web.response.support.NoContentMessageConverter;
 import org.dockbox.hartshorn.web.response.support.RawContentMessageConverter;
-import org.dockbox.hartshorn.web.route.HandlerMappingRegistrar;
-import org.dockbox.hartshorn.web.route.HandlerMappingRegistry;
-import org.dockbox.hartshorn.web.route.PathHandlerSpec;
-import org.dockbox.hartshorn.web.route.RequestHandler;
-import org.dockbox.hartshorn.web.route.RouterCustomizer;
-import org.dockbox.hartshorn.web.route.SimpleHandlerMappingRegistrar;
-import org.dockbox.hartshorn.web.route.SimpleHandlerMappingRegistry;
+import org.dockbox.hartshorn.web.route.*;
 import org.dockbox.hartshorn.web.route.support.DeclarativeRouterPathConfigurer;
 import org.dockbox.hartshorn.web.route.support.RequestRoutingServlet;
 import org.dockbox.hartshorn.web.spec.ParameterPathPartSpec;
@@ -113,6 +104,15 @@ public class WebServerConfiguration {
                 .build(logger);
     }
 
+    @Prototype
+    @RequiresProperty(name = "hartshorn.web.logging.enabled", withValue = "true")
+    public RequestLoggingFilter.Builder requestLoggingFilterBuilder(
+            @Fuzzy ComponentCollection<RequestLoggingCustomizer> customizers) {
+        RequestLoggingFilter.Builder builder = RequestLoggingFilter.builder();
+        customizers.forEach(builder::customizer);
+        return builder;
+    }
+
     /**
      * Provides a {@link ServerPortProvider} that retrieves the port number from the configuration
      * property {@code hartshorn.web.port}, defaulting to {@code 8080} if the property is not set.
@@ -153,6 +153,7 @@ public class WebServerConfiguration {
      * @param application the current application
      * @param responseHandler the handler for handler responses
      * @param pathParser the parser for route path patterns
+     * @param scopeCustomizers customizers applied before each route invocation
      *
      * @return a new {@link DeclarativeRouterPathConfigurer}
      *
@@ -164,11 +165,18 @@ public class WebServerConfiguration {
             PathSpec basePath,
             ComponentRegistry componentRegistry,
             ConversionService conversionService,
-            InjectionCapableApplication application,
+            ApplicationContext application,
             ResponseHandler responseHandler,
-            PathParser pathParser) {
+            PathParser pathParser,
+            @Fuzzy ComponentCollection<RouterMethodScopeCustomizer> scopeCustomizers) {
         return new DeclarativeRouterPathConfigurer(
-                basePath, componentRegistry, conversionService, application, responseHandler, pathParser);
+                basePath,
+                componentRegistry,
+                conversionService,
+                application,
+                responseHandler,
+                pathParser,
+                scopeCustomizers);
     }
 
     /**

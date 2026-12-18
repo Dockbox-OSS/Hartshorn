@@ -1,12 +1,47 @@
 hartshorn:
   web:
+    # Port to listen on. Defaults to 8080.
     port: 8081
+    # Logging of inbound requests and outbound responses. Disabled by default.
     logging:
       enabled: true
-    default-response:
-      format: jackson-json
+    # Jackson support for JSON serialization and deserialization. Enabled by default.
+    # Uses the globally configured ObjectMapper, but only accepts media types that are compatible with it.
+    support:
+      jackson:
+        enabled: true
     route:
+      # Base path for all routers, defaults to nothing.
       base-path: /api
     resources:
+      # Static resources served from a given location, enabled by default to serve static content from the classpath.
       static:
-        path: /public
+        enabled: true
+        path: /static
+        location: classpath:static
+    session:
+      # Codec used to encode and decode session identifiers. Defaults to UUID.
+      codec: uuid
+      # Transport used to store session identifiers. Defaults to header.
+      transport: cookie
+      # Configuration for session cookies.
+      cookie:
+        name: X-Session-Id
+      # Name for session headers, active if transport is header.
+      header: X-Session-Id
+      # Expiration policy for sessions. Defaults to idle with a 30 minute timeout.
+      expiration:
+        policy: idle
+        timeout: 5m
+        # Name for session expiration headers, active if transport is header.
+        header: X-Session-Expiration
+      lifecycle:
+        # Logging of session lifecycle events. Disabled by default.
+        logging:
+          enabled: true
+          # Logging level of session lifecycle events. Defaults to debug.
+          level: debug
+      # Automatic session cleanup for dangling sessions. Defaults to enabled with a 1 minute interval.
+      cleanup:
+        enabled: true
+        interval: 1m

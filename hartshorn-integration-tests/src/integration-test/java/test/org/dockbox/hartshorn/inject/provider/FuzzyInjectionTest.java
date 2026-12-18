@@ -25,6 +25,7 @@ import org.dockbox.hartshorn.inject.IllegalScopeException;
 import org.dockbox.hartshorn.inject.ImmutableInjectorConfiguration;
 import org.dockbox.hartshorn.inject.annotations.Inject;
 import org.dockbox.hartshorn.inject.collection.ComponentCollection;
+import org.dockbox.hartshorn.inject.scope.AbstractScope;
 import org.dockbox.hartshorn.inject.scope.DirectScopeKey;
 import org.dockbox.hartshorn.inject.scope.Scope;
 import org.dockbox.hartshorn.inject.scope.ScopeKey;
@@ -122,7 +123,7 @@ public class FuzzyInjectionTest {
 
         ComponentCollection<CharSequence> stringsInChild =
                 applicationContext.get(ComponentKey.builder(CharSequence.class)
-                        .scope(new SampleScope())
+                        .scope(new SampleScope(applicationContext.scope()))
                         .collector()
                         .fuzzy()
                         .build());
@@ -145,14 +146,18 @@ public class FuzzyInjectionTest {
         // Should not match on child scope, as parent scope members are excluded from fuzzy matching
         ComponentCollection<CharSequence> stringsInChild =
                 applicationContext.get(ComponentKey.builder(CharSequence.class)
-                        .scope(new SampleScope())
+                        .scope(new SampleScope(applicationContext.scope()))
                         .collector()
                         .fuzzy()
                         .build());
         assertThat(stringsInChild).hasSize(1).anySatisfy(s -> assertThat(s).isEqualTo(SampleScope.class.getName()));
     }
 
-    public static class SampleScope implements Scope {
+    public static class SampleScope extends AbstractScope {
+
+        public SampleScope(Scope parent) {
+            super(parent);
+        }
 
         @Override
         public ScopeKey installableScopeType() {

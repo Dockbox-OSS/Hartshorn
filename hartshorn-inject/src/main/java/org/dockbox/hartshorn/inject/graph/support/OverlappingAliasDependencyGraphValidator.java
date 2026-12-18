@@ -32,6 +32,7 @@ import org.dockbox.hartshorn.inject.provider.ComponentProviderOrchestrator;
 import org.dockbox.hartshorn.util.ApplicationException;
 import org.dockbox.hartshorn.util.collections.HashSetMultiMap;
 import org.dockbox.hartshorn.util.collections.MultiMap;
+import org.dockbox.hartshorn.util.graph.GraphNode;
 import org.dockbox.hartshorn.util.introspect.Introspector;
 
 /**
@@ -57,9 +58,10 @@ public class OverlappingAliasDependencyGraphValidator implements DependencyGraph
         if (orchestrator instanceof AliasCapableComponentProviderOrchestrator aliasCapableOrchestrator) {
             BindingAliasNormalizer aliasNormalizer = aliasCapableOrchestrator.aliasNormalizer();
             List<? extends AliasableDependencyContext<?>> aliasedDependencyContexts = dependencyGraph.nodes().stream()
-                    .filter(node -> node.value() instanceof AliasableDependencyContext<?> context
+                    .map(GraphNode::value)
+                    .filter(dependencyContext -> dependencyContext instanceof AliasableDependencyContext<?> context
                             && context.hasConfiguredAliases())
-                    .map(node -> (AliasableDependencyContext<?>) node.value())
+                    .map(dependencyContext -> (AliasableDependencyContext<?>) dependencyContext)
                     .toList();
 
             // Collect all ambiguous locations, rather than just failing on the first one

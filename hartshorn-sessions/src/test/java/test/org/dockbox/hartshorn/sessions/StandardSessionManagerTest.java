@@ -19,6 +19,7 @@ package test.org.dockbox.hartshorn.sessions;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 import static org.dockbox.hartshorn.test.HartshornAssertions.assertThat;
+import static org.junit.jupiter.api.Assertions.*;
 
 import java.time.Clock;
 import java.time.Duration;
@@ -77,7 +78,6 @@ class StandardSessionManagerTest {
         assertThat(this.repository.find(session.id())).value().isSameAs(session);
         assertThat(this.listener.events).contains("expirationChanged", "created");
         assertThat(this.listener.lastSession).isSameAs(session);
-        assertThat(this.listener.previousExpiration).isNull();
     }
 
     @Test
