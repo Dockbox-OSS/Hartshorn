@@ -18,19 +18,31 @@ package org.dockbox.hartshorn.web.session;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import org.dockbox.hartshorn.sessions.Session;
 import org.dockbox.hartshorn.sessions.SessionId;
 import org.dockbox.hartshorn.util.option.Option;
 import org.dockbox.hartshorn.web.session.codec.SessionIdCodec;
 
+import java.time.format.DateTimeFormatter;
 import java.util.function.Predicate;
 
+/**
+ * Transport for {@link SessionId} that uses HTTP headers to store and retrieve session IDs. If the session has a known
+ * expiration time, the provided expiration header is set to the exact timestamp.
+ *
+ * @since 0.8.0
+ *
+ * @author Guus Lieben
+ */
 public class HttpHeaderWebSessionIdTransport implements WebSessionIdTransport {
 
     private final String headerName;
+    private final String expirationHeaderName;
     private final SessionIdCodec<?> codec;
 
-    public HttpHeaderWebSessionIdTransport(String headerName, SessionIdCodec<?> codec) {
+    public HttpHeaderWebSessionIdTransport(String headerName, String expirationHeaderName, SessionIdCodec<?> codec) {
         this.headerName = headerName;
+        this.expirationHeaderName = expirationHeaderName;
         this.codec = codec;
     }
 
@@ -43,10 +55,14 @@ public class HttpHeaderWebSessionIdTransport implements WebSessionIdTransport {
     }
 
     @Override
-    public boolean write(SessionId sessionId, HttpServletResponse response) {
-        String header = this.codec.encode(sessionId);
-        if (header != null) {
-            response.setHeader(this.headerName, header);
+    public boolean write(Session session, HttpServletResponse response) {
+        String encodedId = this.codec.encode(session.id());
+        if (encodedId != null) {
+            response.setHeader(this.headerName, encodedId);
+            session.expiresAt().peek(expiration -> {
+                String iso = DateTimeFormatter.ISO_INSTANT.format(expiration);
+                response.setHeader(this.expirationHeaderName, iso);
+            });
             return true;
         }
         return false;

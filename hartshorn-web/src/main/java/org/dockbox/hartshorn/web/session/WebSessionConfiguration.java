@@ -30,17 +30,22 @@ import org.dockbox.hartshorn.inject.condition.support.RequiresClass;
 import org.dockbox.hartshorn.inject.condition.support.RequiresProperty;
 import org.dockbox.hartshorn.inject.targets.InjectionPoint;
 import org.dockbox.hartshorn.launchpad.ApplicationContext;
+import org.dockbox.hartshorn.launchpad.annotations.LoggerMeta;
 import org.dockbox.hartshorn.launchpad.condition.RequiresActivator;
+import org.dockbox.hartshorn.launchpad.lifecycle.LifecycleObserver;
 import org.dockbox.hartshorn.sessions.*;
 import org.dockbox.hartshorn.sessions.expiration.AbsoluteSessionExpirationPolicy;
 import org.dockbox.hartshorn.sessions.expiration.IdleSessionExpirationPolicy;
 import org.dockbox.hartshorn.web.UseWebServer;
 import org.dockbox.hartshorn.web.WebRequestScope;
+import org.dockbox.hartshorn.web.filter.RequestLoggingCustomizer;
 import org.dockbox.hartshorn.web.message.RequestAttributes;
 import org.dockbox.hartshorn.web.route.RouterMethodScopeCustomizer;
 import org.dockbox.hartshorn.web.session.codec.LongSessionIdCodec;
 import org.dockbox.hartshorn.web.session.codec.SessionIdCodec;
 import org.dockbox.hartshorn.web.session.codec.UUIDSessionIdCodec;
+import org.slf4j.Logger;
+import org.slf4j.event.Level;
 
 import java.security.NoSuchAlgorithmException;
 import java.security.SecureRandom;
@@ -69,16 +74,40 @@ public class WebSessionConfiguration {
         return new UUIDSessionIdCodec();
     }
 
+    /**
+     * Header-based session ID transport. Defaults to the {@code X-Session-Id} header. Supports any given codec.
+     *
+     * @param codec the session ID codec to use
+     * @param headerName the name of the header to use for session ID transport
+     * @return the session ID transport
+     */
     @Singleton
     @SupportPriority
     @RequiresProperty(name = "hartshorn.web.session.transport", withValue = "header", matchIfMissing = true)
     public WebSessionIdTransport headerSessionIdTransport(
             SessionIdCodec<?> codec,
-            @PropertyValue(name = "hartshorn.web.session.header", defaultValue = "X-Session-Id") String headerName
+            @PropertyValue(name = "hartshorn.web.session.header", defaultValue = "X-Session-Id") String headerName,
+            @PropertyValue(name = "hartshorn.web.session.expiration.header", defaultValue = "X-Session-Expiration") String expirationHeaderName
     ) {
-        return new HttpHeaderWebSessionIdTransport(headerName, codec);
+        return new HttpHeaderWebSessionIdTransport(headerName, expirationHeaderName, codec);
     }
 
+    /**
+     * Cookie-based session ID transport. Defaults to the {@code X-Session-Id} cookie. Supports any given codec.
+     *
+     * @param codec the session ID codec to use
+     * @param cookieName the name of the cookie to use for session ID transport
+     * @return the session ID transport
+     */
+    @Singleton
+    @SupportPriority
+    @RequiresProperty(name = "hartshorn.web.session.transport", withValue = "cookie")
+    public WebSessionIdTransport cookieSessionIdTransport(
+            SessionIdCodec<?> codec,
+            @PropertyValue(name = "hartshorn.web.session.cookie.name", defaultValue = "X-Session-Id") String cookieName
+    ) {
+        return new CookieWebSessionIdTransport(cookieName, codec);
+    }
     @Singleton
     @SupportPriority
     public SessionManager sessionManager (
@@ -222,7 +251,7 @@ public class WebSessionConfiguration {
     }
 
     @Prototype
-    @Scoped(WebRequestScope.class)
+    @Scoped(WebSessionScope.class)
     @SupportPriority
     public Session webSession(
             WebSessionContext context,

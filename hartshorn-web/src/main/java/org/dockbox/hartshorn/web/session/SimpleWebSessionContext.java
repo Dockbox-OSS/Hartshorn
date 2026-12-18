@@ -17,14 +17,24 @@
 package org.dockbox.hartshorn.web.session;
 
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import org.dockbox.hartshorn.sessions.Session;
 import org.dockbox.hartshorn.sessions.SessionId;
 import org.dockbox.hartshorn.sessions.SessionManager;
 import org.dockbox.hartshorn.util.option.Option;
 
+/**
+ * Simple implementation of {@link WebSessionContext} that uses a {@link WebSessionIdTransport} to store and retrieve
+ * session IDs. Rotated sessions are stored internally, and
+ *
+ * @since 0.8.0
+ *
+ * @author Guus Lieben
+ */
 public class SimpleWebSessionContext implements WebSessionContext {
 
     private final HttpServletRequest request;
+    private final HttpServletResponse response;
     private final SessionManager sessionManager;
     private final WebSessionIdTransport transport;
 
@@ -32,17 +42,21 @@ public class SimpleWebSessionContext implements WebSessionContext {
 
     public SimpleWebSessionContext(
             HttpServletRequest request,
+            HttpServletResponse response,
             SessionManager sessionManager,
             WebSessionIdTransport transport
     ) {
         this.request = request;
+        this.response = response;
         this.sessionManager = sessionManager;
         this.transport = transport;
     }
 
     @Override
     public Option<Session> find() {
-        return this.findId().flatMap(this.sessionManager::find);
+        return this.findId()
+                .flatMap(this.sessionManager::find)
+                .peek(this::attachSession);
     }
 
     @Override
@@ -53,8 +67,11 @@ public class SimpleWebSessionContext implements WebSessionContext {
     @Override
     public SessionId rotate() {
         return this.find()
-                .map(this.sessionManager::rotate)
-                .peek(this::attachSession)
+                .map(session -> {
+                    SessionId sessionId = this.sessionManager.rotate(session);
+                    this.attachSession(session);
+                    return sessionId;
+                })
                 .orElseGet(() -> this.createSession().id());
     }
 
@@ -65,16 +82,18 @@ public class SimpleWebSessionContext implements WebSessionContext {
 
     private Session createSession() {
         Session session = this.sessionManager.create();
-        this.attachSession(session.id());
+        this.attachSession(session);
         return session;
     }
 
-    private void attachSession(SessionId session) {
-        this.attachedSessionId = session;
+    private void attachSession(Session session) {
+        this.attachedSessionId = session.id();
+        this.transport.write(session, this.response);
     }
 
     private Option<SessionId> findId() {
         return Option.of(this.attachedSessionId)
-                .orComputeFlat(() -> this.transport.find(this.request));
+                .orComputeFlat(() -> this.transport.find(this.request))
+                .peek(this.sessionManager::access);
     }
 }

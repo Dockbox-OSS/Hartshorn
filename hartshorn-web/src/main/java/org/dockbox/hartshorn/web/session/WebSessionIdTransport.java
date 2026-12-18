@@ -18,6 +18,7 @@ package org.dockbox.hartshorn.web.session;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import org.dockbox.hartshorn.sessions.Session;
 import org.dockbox.hartshorn.sessions.SessionId;
 import org.dockbox.hartshorn.util.option.Option;
 
@@ -25,7 +26,7 @@ public interface WebSessionIdTransport {
 
     Option<SessionId> find(HttpServletRequest request);
 
-    boolean write(SessionId sessionId, HttpServletResponse response);
+    boolean write(Session session, HttpServletResponse response);
 
     boolean remove(HttpServletResponse response);
 }
