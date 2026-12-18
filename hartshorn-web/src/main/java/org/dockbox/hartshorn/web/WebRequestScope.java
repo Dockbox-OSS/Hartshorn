@@ -27,7 +27,8 @@ import org.dockbox.hartshorn.inject.scope.ScopeKey;
  * A scope representing a web request and its corresponding response.
  *
  * @author Guus Lieben
- * @since 0.7.0
+ *
+ * @since 0.8.0
  */
 public final class WebRequestScope extends AbstractScope {
 

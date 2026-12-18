@@ -37,7 +37,7 @@ import org.slf4j.Logger;
  * can be used to proactively clean up expired sessions rather than waiting for the session to be accessed again, which
  * commonly results in a large number of expired sessions being stored in memory.
  *
- * @since 0.7.0
+ * @since 0.8.0
  *
  * @author Guus Lieben
  */
