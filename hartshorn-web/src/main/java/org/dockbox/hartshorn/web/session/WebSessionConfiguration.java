@@ -18,6 +18,10 @@ package org.dockbox.hartshorn.web.session;
 
 import jakarta.servlet.Filter;
 import jakarta.servlet.http.HttpServletRequest;
+import java.security.NoSuchAlgorithmException;
+import java.security.SecureRandom;
+import java.time.Clock;
+import java.time.Duration;
 import org.dockbox.hartshorn.inject.InjectorEnvironment;
 import org.dockbox.hartshorn.inject.annotations.*;
 import org.dockbox.hartshorn.inject.annotations.configuration.Configuration;
@@ -46,11 +50,6 @@ import org.dockbox.hartshorn.web.session.codec.SessionIdCodec;
 import org.dockbox.hartshorn.web.session.codec.UUIDSessionIdCodec;
 import org.slf4j.Logger;
 import org.slf4j.event.Level;
-
-import java.security.NoSuchAlgorithmException;
-import java.security.SecureRandom;
-import java.time.Clock;
-import java.time.Duration;
 
 /**
  * Configuration for web sessions, providing various components required for session management. Requires the web server
