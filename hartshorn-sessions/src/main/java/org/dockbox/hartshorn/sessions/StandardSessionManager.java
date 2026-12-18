@@ -16,11 +16,12 @@
 
 package org.dockbox.hartshorn.sessions;
 
+import org.dockbox.hartshorn.util.option.Option;
+
 import java.time.Clock;
 import java.time.Instant;
 import java.util.HashSet;
 import java.util.Set;
-import org.dockbox.hartshorn.util.option.Option;
 
 /**
  * A standard implementation of the {@link SessionManager} interface, supporting concurrent access.

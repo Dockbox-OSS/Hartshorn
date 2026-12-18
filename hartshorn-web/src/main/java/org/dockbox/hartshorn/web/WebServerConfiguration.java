@@ -43,6 +43,7 @@ import org.dockbox.hartshorn.web.error.ConfigurableRequestErrorHandler;
 import org.dockbox.hartshorn.web.error.ErrorHandlerRegistry;
 import org.dockbox.hartshorn.web.error.RequestErrorHandler;
 import org.dockbox.hartshorn.web.error.SimpleErrorHandlerRegistry;
+import org.dockbox.hartshorn.web.filter.RequestLoggingCustomizer;
 import org.dockbox.hartshorn.web.filter.RequestLoggingFilter;
 import org.dockbox.hartshorn.web.report.WebServerDiagnosticsReporter;
 import org.dockbox.hartshorn.web.response.HttpMessageConverter;
@@ -99,9 +100,20 @@ public class WebServerConfiguration {
     @RequiresProperty(name = "hartshorn.web.logging.enabled", withValue = "true")
     public Filter requestLoggingFilter(
             @Required(false) RequestLoggingFilter.Builder builder,
-            @LoggerMeta(context = RequestLoggingFilter.class) Logger logger) {
+            @LoggerMeta(context = RequestLoggingFilter.class) Logger logger
+    ) {
         return Objects.requireNonNullElseGet(builder, RequestLoggingFilter::builder)
                 .build(logger);
+    }
+
+    @Prototype
+    @RequiresProperty(name = "hartshorn.web.logging.enabled", withValue = "true")
+    public RequestLoggingFilter.Builder requestLoggingFilterBuilder(
+            @Fuzzy ComponentCollection<RequestLoggingCustomizer> customizers
+    ) {
+        RequestLoggingFilter.Builder builder = RequestLoggingFilter.builder();
+        customizers.forEach(builder::customizer);
+        return builder;
     }
 
     /**
@@ -424,7 +436,9 @@ public class WebServerConfiguration {
         @RequiresProperty(name = "hartshorn.web.support.jackson.enabled", withValue = "true", matchIfMissing = true)
         @SupportPriority
         public HttpMessageConverter<?> jacksonResponseHandler(
-                ObjectMapper objectMapper, JacksonObjectMapperMediaTypeRegistry mediaTypeRegistry) {
+                ObjectMapper objectMapper,
+                JacksonObjectMapperMediaTypeRegistry mediaTypeRegistry
+        ) {
             String formatName = objectMapper.tokenStreamFactory().getFormatName();
             MediaType mediaType = mediaTypeRegistry
                     .getMediaTypeForFormat(formatName)

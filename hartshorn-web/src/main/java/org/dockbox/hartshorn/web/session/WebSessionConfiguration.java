@@ -100,6 +100,22 @@ public class WebSessionConfiguration {
         return new ScopeDestructionSessionLifecycleListener(applicationContext);
     }
 
+    /**
+     * Session lifecycle listener to log lifecycle events. Disabled by default, but can be enabled for additional
+     * tracing.
+     *
+     * @param level the logging level to use
+     * @return the session lifecycle listener
+     */
+    @Singleton
+    @CompositeMember
+    @RequiresProperty(name = "hartshorn.web.session.lifecycle.logging.enabled", withValue = "true")
+    public SessionLifecycleListener sessionLifecycleLogging(
+            @PropertyValue(name = "hartshorn.web.session.lifecycle.logging.level", defaultValue = "debug")
+            Level level
+    ) {
+        return new SessionLifecycleLoggingListener(level);
+    }
     @Singleton
     @SupportPriority
     @RequiresAbsentBinding(SessionRepository.class)
@@ -155,7 +171,36 @@ public class WebSessionConfiguration {
     }
 
     /**
-     * @return a router method customizer exposing the session scope when the filter ran
+     * Customizer to attach the session ID to request logging, for additional tracing.
+     *
+     * @param transport the transport used to find the session ID
+     * @param codec the codec used to encode the session ID
+     * @return the request logging customizer
+     */
+    @Singleton
+    @CompositeMember
+    public RequestLoggingCustomizer requestLoggingCustomizer(WebSessionIdTransport transport, SessionIdCodec<?> codec) {
+        return RequestLoggingCustomizer.builder()
+                .inboundCustomizer((request, properties) -> {
+                    // At this point the session context has not yet been initialized, so we cannot access it. Instead, we
+                    // can use the transport to find the session ID.
+                    transport.find(request)
+                            .map(codec::encode)
+                            .peek(sessionId -> properties.property("session", sessionId));
+                })
+                .outboundCustomizer((request, _, properties) -> {
+                    // Session context mirrors to the response, but keeps a direct reference, so we can save a lookup step.
+                    RequestAttributes.sessionContext(request)
+                            .find()
+                            .map(session -> properties.property("session", codec.encode(session.id())));
+                })
+                .build();
+    }
+
+    /**
+     * Customizer to attach the session scope to the request if a session context is present.
+     *
+     * @return a router method customizer attaching the session scope
      */
     @Singleton
     @CompositeMember
