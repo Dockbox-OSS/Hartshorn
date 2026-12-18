@@ -265,4 +265,26 @@ public class WebSessionConfiguration {
             return context.find().orNull();
         }
     }
+
+    /**
+     * Scheduler to automatically clean up dangling expired sessions. When disabled it should be noted that dangling
+     * sessions will require manual cleanup.
+     *
+     * @param manager the session manager
+     * @param interval the interval at which to clean up sessions
+     * @param logger the logger to use for logging
+     * @param codec the codec to use for encoding and decoding session IDs
+     * @return the session cleanup scheduler
+     */
+    @Singleton
+    @CompositeMember
+    @RequiresProperty(name = "hartshorn.web.session.cleanup.enabled", matchIfMissing = true)
+    public LifecycleObserver sessionCleanupBootstrap(
+            SessionManager manager,
+            @PropertyValue(name = "hartshorn.web.session.cleanup.interval", defaultValue = "1m") Duration interval,
+            @LoggerMeta(name = "hartshorn-session-cleanup") Logger logger,
+            SessionIdCodec<?> codec
+    ) {
+        return new SessionCleanupScheduler(manager, codec, logger, interval);
+    }
 }
