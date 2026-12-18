@@ -16,12 +16,11 @@
 
 package org.dockbox.hartshorn.web.session.codec;
 
+import java.util.UUID;
 import org.dockbox.hartshorn.sessions.SessionId;
 import org.dockbox.hartshorn.sessions.SessionIdGenerationStrategy;
 import org.dockbox.hartshorn.sessions.id.UUIDSessionId;
 import org.dockbox.hartshorn.util.option.Option;
-
-import java.util.UUID;
 
 /**
  * Codec for {@link UUIDSessionId}, generating new session IDs using {@link UUID#randomUUID()}.
@@ -49,8 +48,7 @@ public class UUIDSessionIdCodec implements SessionIdCodec<UUIDSessionId> {
     public Option<UUIDSessionId> decode(String encoded) {
         try {
             return Option.of(new UUIDSessionId(UUID.fromString(encoded)));
-        }
-        catch (IllegalArgumentException e) {
+        } catch (IllegalArgumentException e) {
             return Option.empty();
         }
     }

@@ -99,10 +99,7 @@ public class InstantiationStrategyComponentProviderStrategy implements Component
     }
 
     private <T> BindingHierarchy<T> hierarchy(
-            ComponentProvider componentProvider,
-            ComponentKey<T> key,
-            boolean useParentIfAbsent
-    ) {
+            ComponentProvider componentProvider, ComponentKey<T> key, boolean useParentIfAbsent) {
         return switch (componentProvider) {
             case HierarchyLookup hierarchyLookup -> this.hierarchy(hierarchyLookup, key, useParentIfAbsent);
             case BinderAwareComponentProvider binderAwareProvider

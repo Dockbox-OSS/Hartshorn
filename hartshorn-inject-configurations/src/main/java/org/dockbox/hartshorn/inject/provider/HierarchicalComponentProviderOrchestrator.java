@@ -16,6 +16,8 @@
 
 package org.dockbox.hartshorn.inject.provider;
 
+import java.util.*;
+import java.util.function.Function;
 import org.dockbox.hartshorn.inject.*;
 import org.dockbox.hartshorn.inject.binding.*;
 import org.dockbox.hartshorn.inject.component.ComponentRegistry;
@@ -32,9 +34,6 @@ import org.dockbox.hartshorn.util.collections.MultiMap;
 import org.dockbox.hartshorn.util.configure.ContextualInitializer;
 import org.dockbox.hartshorn.util.configure.Customizer;
 import org.jspecify.annotations.NonNull;
-
-import java.util.*;
-import java.util.function.Function;
 
 /**
  * A component provider orchestrator that manages component providers for different scopes, and
@@ -90,9 +89,8 @@ public class HierarchicalComponentProviderOrchestrator extends DefaultFallbackCo
      */
     @NonNull
     protected HierarchicalAliasBinderAwareComponentProvider createComponentProvider(Scope scope) {
-        HierarchicalBinderAwareComponentProvider parentProvider = scope.parent()
-                .map(this::getOrCreateProvider)
-                .orNull();
+        HierarchicalBinderAwareComponentProvider parentProvider =
+                scope.parent().map(this::getOrCreateProvider).orNull();
 
         HierarchicalAliasBinderAwareComponentProvider provider = HierarchyAwareComponentProvider.create(
                 this,

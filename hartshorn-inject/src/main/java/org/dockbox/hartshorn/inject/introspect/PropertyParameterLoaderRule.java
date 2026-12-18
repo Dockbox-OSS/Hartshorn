@@ -16,7 +16,6 @@
 
 package org.dockbox.hartshorn.inject.introspect;
 
-import org.dockbox.hartshorn.inject.InjectorConfiguration;
 import org.dockbox.hartshorn.inject.annotations.PropertyValue;
 import org.dockbox.hartshorn.inject.populate.InjectPropertyParameterResolver;
 import org.dockbox.hartshorn.inject.provider.ComponentProvider;

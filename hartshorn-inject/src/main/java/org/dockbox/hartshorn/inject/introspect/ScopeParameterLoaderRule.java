@@ -54,7 +54,8 @@ public class ScopeParameterLoaderRule implements ParameterLoaderRule<Application
                 .cast(parameter.type().type());
     }
 
-    private Option<Scope> tryResolveScope(ParameterView<?> parameter, ApplicationBoundParameterLoaderContext context, TypeView<?> expectedScopeType) {
+    private Option<Scope> tryResolveScope(
+            ParameterView<?> parameter, ApplicationBoundParameterLoaderContext context, TypeView<?> expectedScopeType) {
         if (cache.containsKey(parameter)) {
             return Option.of(cache.get(parameter));
         }

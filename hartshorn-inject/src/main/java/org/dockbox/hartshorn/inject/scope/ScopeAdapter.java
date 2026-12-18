@@ -16,9 +16,8 @@
 
 package org.dockbox.hartshorn.inject.scope;
 
-import org.dockbox.hartshorn.util.introspect.ParameterizableType;
-
 import java.util.Objects;
+import org.dockbox.hartshorn.util.introspect.ParameterizableType;
 
 /**
  * A {@link ScopeAdapter} is a wrapper around a non-{@link Scope} object that allows for the object

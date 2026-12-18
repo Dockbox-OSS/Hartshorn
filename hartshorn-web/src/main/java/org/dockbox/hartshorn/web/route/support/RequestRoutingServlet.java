@@ -20,14 +20,13 @@ import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import java.io.IOException;
+import java.util.HashMap;
+import java.util.Map;
 import org.dockbox.hartshorn.web.HttpMethod;
 import org.dockbox.hartshorn.web.message.RequestAttributes;
 import org.dockbox.hartshorn.web.route.RequestHandler;
 import org.dockbox.hartshorn.web.spec.PathSpec;
-
-import java.io.IOException;
-import java.util.HashMap;
-import java.util.Map;
 
 /**
  * A servlet that routes incoming HTTP requests to the appropriate request handlers based on the

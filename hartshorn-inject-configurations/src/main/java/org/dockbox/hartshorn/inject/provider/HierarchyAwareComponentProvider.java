@@ -16,6 +16,7 @@
 
 package org.dockbox.hartshorn.inject.provider;
 
+import java.util.List;
 import org.dockbox.hartshorn.context.SimpleSingleElementContext;
 import org.dockbox.hartshorn.inject.ComponentKey;
 import org.dockbox.hartshorn.inject.ComponentRequestContext;
@@ -33,8 +34,6 @@ import org.dockbox.hartshorn.util.configure.Customizer;
 import org.dockbox.hartshorn.util.configure.LazyStreamableConfigurer;
 import org.dockbox.hartshorn.util.configure.StreamableConfigurer;
 import org.jspecify.annotations.Nullable;
-
-import java.util.List;
 
 /**
  * A {@link ComponentProvider} which is aware of the {@link Scope} in which it is installed, and
@@ -82,8 +81,7 @@ public class HierarchyAwareComponentProvider extends StrategyChainComponentProvi
                         bindingAliasNormalizer,
                         singletonCache,
                         parent != null ? parent.binder() : null,
-                        scope
-                ),
+                        scope),
                 createProviderPostProcessor(singletonCache, orchestrator, application, postConstructor),
                 scope);
     }

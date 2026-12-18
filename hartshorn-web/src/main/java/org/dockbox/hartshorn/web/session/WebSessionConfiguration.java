@@ -76,9 +76,7 @@ public class WebSessionConfiguration {
     @Singleton
     @SupportPriority
     @RequiresProperty(name = "hartshorn.web.session.codec", withValue = "long")
-    public SessionIdCodec<?> longSessionIdCodec(
-            @Named(SESSION_ID_SECURE_RANDOM) SecureRandom secureRandom
-    ) {
+    public SessionIdCodec<?> longSessionIdCodec(@Named(SESSION_ID_SECURE_RANDOM) SecureRandom secureRandom) {
         return new LongSessionIdCodec(secureRandom);
     }
 
@@ -107,8 +105,8 @@ public class WebSessionConfiguration {
     public WebSessionIdTransport headerSessionIdTransport(
             SessionIdCodec<?> codec,
             @PropertyValue(name = "hartshorn.web.session.header", defaultValue = "X-Session-Id") String headerName,
-            @PropertyValue(name = "hartshorn.web.session.expiration.header", defaultValue = "X-Session-Expiration") String expirationHeaderName
-    ) {
+            @PropertyValue(name = "hartshorn.web.session.expiration.header", defaultValue = "X-Session-Expiration")
+                    String expirationHeaderName) {
         return new HttpHeaderWebSessionIdTransport(headerName, expirationHeaderName, codec);
     }
 
@@ -124,8 +122,8 @@ public class WebSessionConfiguration {
     @RequiresProperty(name = "hartshorn.web.session.transport", withValue = "cookie")
     public WebSessionIdTransport cookieSessionIdTransport(
             SessionIdCodec<?> codec,
-            @PropertyValue(name = "hartshorn.web.session.cookie.name", defaultValue = "X-Session-Id") String cookieName
-    ) {
+            @PropertyValue(name = "hartshorn.web.session.cookie.name", defaultValue = "X-Session-Id")
+                    String cookieName) {
         return new CookieWebSessionIdTransport(cookieName, codec);
     }
 
@@ -141,21 +139,15 @@ public class WebSessionConfiguration {
      */
     @Singleton
     @SupportPriority
-    public SessionManager sessionManager (
+    public SessionManager sessionManager(
             SessionRepository repository,
             SessionFactory factory,
             SessionIdCodec<?> codec,
             SessionExpirationPolicy expirationPolicy,
             Clock clock,
-            @Fuzzy ComponentCollection<SessionLifecycleListener> listeners
-    ) {
-        StandardSessionManager manager = new StandardSessionManager(
-                repository,
-                factory,
-                codec.generationStrategy(),
-                expirationPolicy,
-                clock
-        );
+            @Fuzzy ComponentCollection<SessionLifecycleListener> listeners) {
+        StandardSessionManager manager =
+                new StandardSessionManager(repository, factory, codec.generationStrategy(), expirationPolicy, clock);
         listeners.forEach(manager::addListener);
         return manager;
     }
@@ -184,8 +176,7 @@ public class WebSessionConfiguration {
     @RequiresProperty(name = "hartshorn.web.session.lifecycle.logging.enabled", withValue = "true")
     public SessionLifecycleListener sessionLifecycleLogging(
             @PropertyValue(name = "hartshorn.web.session.lifecycle.logging.level", defaultValue = "debug")
-            Level level
-    ) {
+                    Level level) {
         return new SessionLifecycleLoggingListener(level);
     }
 
@@ -226,8 +217,11 @@ public class WebSessionConfiguration {
     @SupportPriority
     @RequiresAbsentBinding(value = SecureRandom.class, name = SESSION_ID_SECURE_RANDOM)
     public SecureRandom secureRandom(
-            @PropertyValue(name = "hartshorn.web.session.id.strategy.secure-random.algorithm", defaultValue = "SHA1PRNG") String algorithm
-    ) throws NoSuchAlgorithmException {
+            @PropertyValue(
+                            name = "hartshorn.web.session.id.strategy.secure-random.algorithm",
+                            defaultValue = "SHA1PRNG")
+                    String algorithm)
+            throws NoSuchAlgorithmException {
         return SecureRandom.getInstance(algorithm);
     }
 
@@ -241,8 +235,8 @@ public class WebSessionConfiguration {
     @SupportPriority
     @RequiresProperty(name = "hartshorn.web.session.expiration.policy", withValue = "idle", matchIfMissing = true)
     public SessionExpirationPolicy idleSessionExpirationPolicy(
-            @PropertyValue(name = "hartshorn.web.session.expiration.timeout", defaultValue = "30m") Duration idleTimeout
-    ) {
+            @PropertyValue(name = "hartshorn.web.session.expiration.timeout", defaultValue = "30m")
+                    Duration idleTimeout) {
         return new IdleSessionExpirationPolicy(idleTimeout);
     }
 
@@ -256,8 +250,8 @@ public class WebSessionConfiguration {
     @SupportPriority
     @RequiresProperty(name = "hartshorn.web.session.expiration.policy", withValue = "absolute")
     public SessionExpirationPolicy absoluteSessionExpirationPolicy(
-            @PropertyValue(name = "hartshorn.web.session.expiration.timeout", defaultValue = "30m") Duration absoluteTimeout
-    ) {
+            @PropertyValue(name = "hartshorn.web.session.expiration.timeout", defaultValue = "30m")
+                    Duration absoluteTimeout) {
         return new AbsoluteSessionExpirationPolicy(absoluteTimeout);
     }
 
@@ -299,14 +293,16 @@ public class WebSessionConfiguration {
     public RequestLoggingCustomizer requestLoggingCustomizer(WebSessionIdTransport transport, SessionIdCodec<?> codec) {
         return RequestLoggingCustomizer.builder()
                 .inboundCustomizer((request, properties) -> {
-                    // At this point the session context has not yet been initialized, so we cannot access it. Instead, we
-                    // can use the transport to find the session ID.
-                    transport.find(request)
+                    // At this point the session context has not yet been initialized, so we cannot access it. Instead,
+                    // we can use the transport to find the session ID.
+                    transport
+                            .find(request)
                             .map(codec::encode)
                             .peek(sessionId -> properties.property("session", sessionId));
                 })
                 .outboundCustomizer((request, _, properties) -> {
-                    // Session context mirrors to the response, but keeps a direct reference, so we can save a lookup step.
+                    // Session context mirrors to the response, but keeps a direct reference, so we can save a lookup
+                    // step.
                     RequestAttributes.sessionContext(request)
                             .find()
                             .map(session -> properties.property("session", codec.encode(session.id())));
@@ -325,7 +321,8 @@ public class WebSessionConfiguration {
         return (requestScope, current) -> {
             // Worst-case scenario, there is no session in the context, in which case the session scope remains empty
             // and is never attached to the orchestrator.
-            if (requestScope.request().getAttribute(RequestAttributes.REQUEST_SESSION) instanceof WebSessionContext context) {
+            if (requestScope.request().getAttribute(RequestAttributes.REQUEST_SESSION)
+                    instanceof WebSessionContext context) {
                 return new WebSessionScope(requestScope, context);
             }
             return current;
@@ -360,12 +357,10 @@ public class WebSessionConfiguration {
     public Session webSession(
             WebSessionContext context,
             InjectorEnvironment environment,
-            @Required(false) InjectionPoint injectionPoint
-    ) {
+            @Required(false) InjectionPoint injectionPoint) {
         if (injectionPoint != null && environment.requireInjectionPointRule().isRequired(injectionPoint)) {
             return context.require();
-        }
-        else {
+        } else {
             return context.find().orNull();
         }
     }
@@ -387,8 +382,7 @@ public class WebSessionConfiguration {
             SessionManager manager,
             @PropertyValue(name = "hartshorn.web.session.cleanup.interval", defaultValue = "1m") Duration interval,
             @LoggerMeta(name = "hartshorn-session-cleanup") Logger logger,
-            SessionIdCodec<?> codec
-    ) {
+            SessionIdCodec<?> codec) {
         return new SessionCleanupScheduler(manager, codec, logger, interval);
     }
 }

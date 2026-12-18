@@ -20,6 +20,10 @@ import jakarta.servlet.Filter;
 import jakarta.servlet.Servlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.stream.Collectors;
 import org.dockbox.hartshorn.inject.annotations.*;
 import org.dockbox.hartshorn.inject.annotations.configuration.Configuration;
 import org.dockbox.hartshorn.inject.annotations.configuration.Prototype;
@@ -66,11 +70,6 @@ import org.dockbox.hartshorn.web.support.servlet.StaticResourceServlet;
 import org.slf4j.Logger;
 import tools.jackson.databind.ObjectMapper;
 
-import java.util.List;
-import java.util.Map;
-import java.util.Objects;
-import java.util.stream.Collectors;
-
 /**
  * Configuration class for setting up the web server components, including request filters,
  * route registry, and response writers.
@@ -100,8 +99,7 @@ public class WebServerConfiguration {
     @RequiresProperty(name = "hartshorn.web.logging.enabled", withValue = "true")
     public Filter requestLoggingFilter(
             @Required(false) RequestLoggingFilter.Builder builder,
-            @LoggerMeta(context = RequestLoggingFilter.class) Logger logger
-    ) {
+            @LoggerMeta(context = RequestLoggingFilter.class) Logger logger) {
         return Objects.requireNonNullElseGet(builder, RequestLoggingFilter::builder)
                 .build(logger);
     }
@@ -109,8 +107,7 @@ public class WebServerConfiguration {
     @Prototype
     @RequiresProperty(name = "hartshorn.web.logging.enabled", withValue = "true")
     public RequestLoggingFilter.Builder requestLoggingFilterBuilder(
-            @Fuzzy ComponentCollection<RequestLoggingCustomizer> customizers
-    ) {
+            @Fuzzy ComponentCollection<RequestLoggingCustomizer> customizers) {
         RequestLoggingFilter.Builder builder = RequestLoggingFilter.builder();
         customizers.forEach(builder::customizer);
         return builder;
@@ -436,9 +433,7 @@ public class WebServerConfiguration {
         @RequiresProperty(name = "hartshorn.web.support.jackson.enabled", withValue = "true", matchIfMissing = true)
         @SupportPriority
         public HttpMessageConverter<?> jacksonResponseHandler(
-                ObjectMapper objectMapper,
-                JacksonObjectMapperMediaTypeRegistry mediaTypeRegistry
-        ) {
+                ObjectMapper objectMapper, JacksonObjectMapperMediaTypeRegistry mediaTypeRegistry) {
             String formatName = objectMapper.tokenStreamFactory().getFormatName();
             MediaType mediaType = mediaTypeRegistry
                     .getMediaTypeForFormat(formatName)

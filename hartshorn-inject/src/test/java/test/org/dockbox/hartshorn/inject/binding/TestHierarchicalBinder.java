@@ -16,6 +16,7 @@
 
 package test.org.dockbox.hartshorn.inject.binding;
 
+import java.util.UUID;
 import org.dockbox.hartshorn.context.SimpleSingleElementContext;
 import org.dockbox.hartshorn.inject.ComponentKeyMatcher;
 import org.dockbox.hartshorn.inject.ImmutableInjectorConfiguration;
@@ -31,8 +32,6 @@ import org.dockbox.hartshorn.inject.scope.ScopeModuleContext;
 import org.dockbox.hartshorn.properties.MapPropertyRegistry;
 import org.dockbox.hartshorn.util.configure.Customizer;
 import org.dockbox.hartshorn.util.option.Option;
-
-import java.util.UUID;
 
 public class TestHierarchicalBinder extends SimpleHierarchicalBinder {
 

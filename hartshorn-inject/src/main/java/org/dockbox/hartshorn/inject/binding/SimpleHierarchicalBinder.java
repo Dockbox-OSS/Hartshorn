@@ -51,8 +51,7 @@ public class SimpleHierarchicalBinder implements HierarchicalAliasCapableBinder,
             InjectionCapableApplication application,
             BindingAliasNormalizer bindingAliasNormalizer,
             SingletonCache singletonCache,
-            @Nullable HierarchicalBinder parentBinder
-    ) {
+            @Nullable HierarchicalBinder parentBinder) {
         this.application = application;
         this.bindingAliasNormalizer = bindingAliasNormalizer;
         this.singletonCache = singletonCache;
@@ -75,8 +74,8 @@ public class SimpleHierarchicalBinder implements HierarchicalAliasCapableBinder,
      */
     public HierarchyCache hierarchyCache() {
         if (this.hierarchyCache == null) {
-            this.hierarchyCache = new HierarchyCache(
-                    this.application.environment().configuration(), this.parentBinder, this);
+            this.hierarchyCache =
+                    new HierarchyCache(this.application.environment().configuration(), this.parentBinder, this);
         }
         return this.hierarchyCache;
     }

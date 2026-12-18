@@ -16,6 +16,9 @@
 
 package org.dockbox.hartshorn.inject.binding;
 
+import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.stream.Collectors;
 import org.dockbox.hartshorn.inject.*;
 import org.dockbox.hartshorn.inject.collection.CollectionBindingHierarchy;
 import org.dockbox.hartshorn.inject.collection.ComponentCollection;
@@ -26,10 +29,6 @@ import org.dockbox.hartshorn.util.collections.ConcurrentSetTreeMultiMap;
 import org.dockbox.hartshorn.util.types.TypeUtils;
 import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
-
-import java.util.*;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.stream.Collectors;
 
 /**
  * A cache that stores {@link BindingHierarchy} instances, keyed by a view of their
@@ -49,10 +48,7 @@ public class HierarchyCache {
     private final HierarchicalBinder binder;
 
     public HierarchyCache(
-            InjectorConfiguration configuration,
-            @Nullable HierarchicalBinder parentBinder,
-            HierarchicalBinder binder
-    ) {
+            InjectorConfiguration configuration, @Nullable HierarchicalBinder parentBinder, HierarchicalBinder binder) {
         this.configuration = configuration;
         this.parentBinder = parentBinder;
         this.binder = binder;
@@ -166,7 +162,9 @@ public class HierarchyCache {
         if (this.isCollectionComponentKey(key)) {
             BindingHierarchy<?> currentScopeHierarchy =
                     this.composeCollectionHierarchy(TypeUtils.unchecked(key, ComponentKey.class), compatibleKeys);
-            if (this.parentBinder != null && isInChildScope() && InjectorUtilities.includeParentScope(key, this.configuration)) {
+            if (this.parentBinder != null
+                    && isInChildScope()
+                    && InjectorUtilities.includeParentScope(key, this.configuration)) {
                 // Create rescoped key, perform fuzzy match on parent too
                 ComponentKey<T> parentScopedKey = this.getParentScopedKey(key);
                 BindingHierarchy<?> parentHierarchy = this.parentBinder.hierarchy(parentScopedKey);

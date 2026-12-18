@@ -16,6 +16,8 @@
 
 package org.dockbox.hartshorn.web.route.support;
 
+import java.util.List;
+import java.util.function.Predicate;
 import org.dockbox.hartshorn.inject.component.ComponentContainer;
 import org.dockbox.hartshorn.inject.component.ComponentRegistry;
 import org.dockbox.hartshorn.launchpad.ApplicationContext;
@@ -31,9 +33,6 @@ import org.dockbox.hartshorn.web.route.RouterCustomizer;
 import org.dockbox.hartshorn.web.route.RouterMethodScopeCustomizer;
 import org.dockbox.hartshorn.web.spec.PathSpec;
 import org.dockbox.hartshorn.web.spec.parser.PathParser;
-
-import java.util.List;
-import java.util.function.Predicate;
 
 /**
  * A {@link RouterCustomizer} that registers routes declared in {@link Router router components}

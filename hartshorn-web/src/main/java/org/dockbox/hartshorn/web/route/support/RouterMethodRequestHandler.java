@@ -18,6 +18,7 @@ package org.dockbox.hartshorn.web.route.support;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import java.util.List;
 import org.dockbox.hartshorn.inject.introspect.InjectorExecutableInvocationAdapter;
 import org.dockbox.hartshorn.inject.scope.Scope;
 import org.dockbox.hartshorn.launchpad.ApplicationContext;
@@ -34,8 +35,6 @@ import org.dockbox.hartshorn.web.route.RouterMethodScopeCustomizer;
 import org.dockbox.hartshorn.web.route.rules.HeaderValueParameterLoaderRule;
 import org.dockbox.hartshorn.web.route.rules.PathParameterValueParameterLoaderRule;
 import org.dockbox.hartshorn.web.route.rules.QueryParameterValueParameterLoaderRule;
-
-import java.util.List;
 
 /**
  * A request handler that invokes a method on a router component using dependency injection

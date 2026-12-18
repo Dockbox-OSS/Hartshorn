@@ -1,13 +1,20 @@
-package org.dockbox.hartshorn.web.session;
+/*
+ * Copyright 2019-2026 the original author or authors.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * https://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 
-import org.dockbox.hartshorn.launchpad.ApplicationContext;
-import org.dockbox.hartshorn.launchpad.lifecycle.LifecycleObserver;
-import org.dockbox.hartshorn.sessions.Session;
-import org.dockbox.hartshorn.sessions.SessionId;
-import org.dockbox.hartshorn.sessions.SessionLifecycleListener;
-import org.dockbox.hartshorn.sessions.SessionManager;
-import org.dockbox.hartshorn.web.session.codec.SessionIdCodec;
-import org.slf4j.Logger;
+package org.dockbox.hartshorn.web.session;
 
 import java.time.Duration;
 import java.util.HashSet;
@@ -16,6 +23,14 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
+import org.dockbox.hartshorn.launchpad.ApplicationContext;
+import org.dockbox.hartshorn.launchpad.lifecycle.LifecycleObserver;
+import org.dockbox.hartshorn.sessions.Session;
+import org.dockbox.hartshorn.sessions.SessionId;
+import org.dockbox.hartshorn.sessions.SessionLifecycleListener;
+import org.dockbox.hartshorn.sessions.SessionManager;
+import org.dockbox.hartshorn.web.session.codec.SessionIdCodec;
+import org.slf4j.Logger;
 
 /**
  * Scheduler to automatically clean up expired sessions. As sessions are lazily expired by default, this scheduler
@@ -36,21 +51,15 @@ public class SessionCleanupScheduler implements LifecycleObserver {
 
     private ScheduledFuture<?> task;
 
-    public SessionCleanupScheduler(
-            SessionManager manager,
-            SessionIdCodec<?> codec,
-            Logger logger,
-            Duration interval
-    ) {
+    public SessionCleanupScheduler(SessionManager manager, SessionIdCodec<?> codec, Logger logger, Duration interval) {
         this.manager = manager;
         this.codec = codec;
         this.logger = logger;
         this.interval = interval;
-        this.executor = Executors.newSingleThreadScheduledExecutor(
-                Thread.ofPlatform()
-                        .name("hartshorn-session-cleanup")
-                        .daemon(true)
-                        .factory());
+        this.executor = Executors.newSingleThreadScheduledExecutor(Thread.ofPlatform()
+                .name("hartshorn-session-cleanup")
+                .daemon(true)
+                .factory());
     }
 
     @Override
@@ -80,7 +89,8 @@ public class SessionCleanupScheduler implements LifecycleObserver {
         this.executor.close();
     }
 
-    private Runnable createCleanupTask(SessionManager manager, SessionIdCodec<?> codec, Logger logger, Set<SessionId> sessions) {
+    private Runnable createCleanupTask(
+            SessionManager manager, SessionIdCodec<?> codec, Logger logger, Set<SessionId> sessions) {
         // Don't remove sessions manually here, as the listener will handle it directly. To avoid
         // ConcurrentModificationExceptions, copy the collection first.
         return () -> Set.copyOf(sessions).forEach(session -> {

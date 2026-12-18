@@ -21,10 +21,9 @@ import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpFilter;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import java.io.IOException;
 import org.dockbox.hartshorn.sessions.SessionManager;
 import org.dockbox.hartshorn.web.message.RequestAttributes;
-
-import java.io.IOException;
 
 /**
  * Filter to attach {@link WebSessionContext}s to incoming requests. The context mirrors any attached session IDs to the
@@ -47,7 +46,8 @@ public class WebSessionFilter extends HttpFilter {
     }
 
     @Override
-    protected void doFilter(HttpServletRequest req, HttpServletResponse res, FilterChain chain) throws IOException, ServletException {
+    protected void doFilter(HttpServletRequest req, HttpServletResponse res, FilterChain chain)
+            throws IOException, ServletException {
         WebSessionContext sessionContext = new SimpleWebSessionContext(req, res, this.sessionManager, this.transport);
         req.setAttribute(RequestAttributes.REQUEST_SESSION, sessionContext);
         chain.doFilter(req, res);

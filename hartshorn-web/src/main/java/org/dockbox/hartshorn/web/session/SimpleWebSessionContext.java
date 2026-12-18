@@ -44,8 +44,7 @@ public class SimpleWebSessionContext implements WebSessionContext {
             HttpServletRequest request,
             HttpServletResponse response,
             SessionManager sessionManager,
-            WebSessionIdTransport transport
-    ) {
+            WebSessionIdTransport transport) {
         this.request = request;
         this.response = response;
         this.sessionManager = sessionManager;
@@ -54,9 +53,7 @@ public class SimpleWebSessionContext implements WebSessionContext {
 
     @Override
     public Option<Session> find() {
-        return this.findId()
-                .flatMap(this.sessionManager::find)
-                .peek(this::attachSession);
+        return this.findId().flatMap(this.sessionManager::find).peek(this::attachSession);
     }
 
     @Override

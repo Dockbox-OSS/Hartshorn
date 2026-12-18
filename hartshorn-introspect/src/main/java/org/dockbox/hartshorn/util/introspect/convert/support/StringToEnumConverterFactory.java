@@ -16,12 +16,11 @@
 
 package org.dockbox.hartshorn.util.introspect.convert.support;
 
+import java.util.Locale;
 import org.dockbox.hartshorn.context.Context;
 import org.dockbox.hartshorn.util.introspect.convert.Converter;
 import org.dockbox.hartshorn.util.introspect.convert.ConverterFactory;
 import org.jspecify.annotations.Nullable;
-
-import java.util.Locale;
 
 /**
  * Converts a {@link String} to an {@link Enum}. The {@link Enum} constant is matched by name in a

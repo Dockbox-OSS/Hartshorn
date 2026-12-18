@@ -16,6 +16,7 @@
 
 package org.dockbox.hartshorn.hsl.runtime;
 
+import java.util.List;
 import org.dockbox.hartshorn.hsl.ExpressionScript;
 import org.dockbox.hartshorn.hsl.ParserCustomizer;
 import org.dockbox.hartshorn.hsl.ScriptComponentFactory;
@@ -28,8 +29,6 @@ import org.dockbox.hartshorn.hsl.interpreter.ResultCollector;
 import org.dockbox.hartshorn.launchpad.ApplicationContext;
 import org.dockbox.hartshorn.util.option.Option;
 import org.dockbox.hartshorn.util.stream.StreamGatherers;
-
-import java.util.List;
 
 /**
  * A customized runtime specifically targeted at evaluating single expressions. This makes use of

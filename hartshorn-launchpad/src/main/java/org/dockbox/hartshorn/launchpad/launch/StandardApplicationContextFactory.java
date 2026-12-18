@@ -16,6 +16,12 @@
 
 package org.dockbox.hartshorn.launchpad.launch;
 
+import java.lang.annotation.Annotation;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+import java.util.function.Predicate;
+import java.util.stream.Collectors;
 import org.dockbox.hartshorn.context.SingleElementContext;
 import org.dockbox.hartshorn.inject.binding.DefaultBindingConfigurer;
 import org.dockbox.hartshorn.inject.binding.DefaultBindingConfigurerContext;
@@ -47,13 +53,6 @@ import org.dockbox.hartshorn.util.introspect.scan.PredefinedSetTypeReferenceColl
 import org.dockbox.hartshorn.util.introspect.scan.TypeReferenceCollectorContext;
 import org.dockbox.hartshorn.util.introspect.scan.classpath.ClassPathScannerTypeReferenceCollector;
 import org.dockbox.hartshorn.util.types.TypeUtils;
-
-import java.lang.annotation.Annotation;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Set;
-import java.util.function.Predicate;
-import java.util.stream.Collectors;
 
 /**
  * The standard implementation of an {@link ApplicationContextFactory}. This factory is responsible
@@ -395,9 +394,8 @@ public class StandardApplicationContextFactory implements ApplicationContextFact
 
         private ContextualInitializer<ApplicationBuildContext, Boolean> includeBasePackages = ContextualInitializer.of(
                 context -> !context.mainClass().getPackageName().isEmpty());
-        private ContextualInitializer<ApplicationBuildContext, Boolean> includeEnvironmentTypeResources = ContextualInitializer.of(
-                _ -> true
-        );
+        private ContextualInitializer<ApplicationBuildContext, Boolean> includeEnvironmentTypeResources =
+                ContextualInitializer.of(_ -> true);
         // checkstyle:on LineLength
 
         /**
@@ -589,6 +587,5 @@ public class StandardApplicationContextFactory implements ApplicationContextFact
             this.includeEnvironmentTypeResources = includeResources;
             return this;
         }
-
     }
 }

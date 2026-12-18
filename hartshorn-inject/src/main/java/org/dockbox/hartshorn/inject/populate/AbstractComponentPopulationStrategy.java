@@ -19,7 +19,6 @@ package org.dockbox.hartshorn.inject.populate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.SequencedCollection;
-import java.util.Set;
 import org.dockbox.hartshorn.inject.ComponentResolutionException;
 import org.dockbox.hartshorn.inject.targets.ComponentInjectionPoint;
 import org.dockbox.hartshorn.inject.targets.InjectionPoint;

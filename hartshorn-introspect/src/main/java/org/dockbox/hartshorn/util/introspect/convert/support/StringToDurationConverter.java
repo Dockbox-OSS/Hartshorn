@@ -16,12 +16,11 @@
 
 package org.dockbox.hartshorn.util.introspect.convert.support;
 
+import java.time.Duration;
 import org.dockbox.hartshorn.context.Context;
 import org.dockbox.hartshorn.util.StringUtilities;
 import org.dockbox.hartshorn.util.introspect.convert.Converter;
 import org.jspecify.annotations.Nullable;
-
-import java.time.Duration;
 
 public class StringToDurationConverter implements Converter<String, Duration> {
 

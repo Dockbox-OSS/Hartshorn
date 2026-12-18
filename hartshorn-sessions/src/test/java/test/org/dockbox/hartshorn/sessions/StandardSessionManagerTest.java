@@ -19,6 +19,7 @@ package test.org.dockbox.hartshorn.sessions;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 import static org.dockbox.hartshorn.test.HartshornAssertions.assertThat;
+import static org.junit.jupiter.api.Assertions.*;
 
 import java.time.Clock;
 import java.time.Duration;
@@ -37,14 +38,9 @@ import org.dockbox.hartshorn.sessions.StandardSessionFactory;
 import org.dockbox.hartshorn.sessions.StandardSessionManager;
 import org.dockbox.hartshorn.sessions.expiration.IdleSessionExpirationPolicy;
 import org.dockbox.hartshorn.sessions.id.LongSessionId;
-import org.dockbox.hartshorn.test.HartshornAssertions;
 import org.dockbox.hartshorn.util.option.Option;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.dockbox.hartshorn.test.HartshornAssertions.assertThat;
-import static org.junit.jupiter.api.Assertions.*;
 
 class StandardSessionManagerTest {
 

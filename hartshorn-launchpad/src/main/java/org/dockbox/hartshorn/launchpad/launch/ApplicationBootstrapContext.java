@@ -16,9 +16,8 @@
 
 package org.dockbox.hartshorn.launchpad.launch;
 
-import org.slf4j.Logger;
-
 import java.util.List;
+import org.slf4j.Logger;
 
 /**
  * Basic context for the application bootstrap process. This context is used to determine the main

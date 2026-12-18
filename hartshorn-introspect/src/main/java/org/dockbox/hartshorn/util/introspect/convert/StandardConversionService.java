@@ -16,6 +16,9 @@
 
 package org.dockbox.hartshorn.util.introspect.convert;
 
+import java.time.Duration;
+import java.util.Optional;
+import java.util.UUID;
 import org.dockbox.hartshorn.context.Context;
 import org.dockbox.hartshorn.util.introspect.Introspector;
 import org.dockbox.hartshorn.util.introspect.TypeParameterList;
@@ -24,10 +27,6 @@ import org.dockbox.hartshorn.util.introspect.view.TypeParameterView;
 import org.dockbox.hartshorn.util.introspect.view.TypeView;
 import org.dockbox.hartshorn.util.option.Option;
 import org.dockbox.hartshorn.util.types.TypeUtils;
-
-import java.time.Duration;
-import java.util.Optional;
-import java.util.UUID;
 
 /**
  * Standard implementation of {@link ConversionService} and {@link ConverterRegistry}. The registry

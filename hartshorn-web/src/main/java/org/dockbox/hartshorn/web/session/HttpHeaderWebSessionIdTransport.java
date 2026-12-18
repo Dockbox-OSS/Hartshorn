@@ -18,13 +18,12 @@ package org.dockbox.hartshorn.web.session;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import java.time.format.DateTimeFormatter;
+import java.util.function.Predicate;
 import org.dockbox.hartshorn.sessions.Session;
 import org.dockbox.hartshorn.sessions.SessionId;
 import org.dockbox.hartshorn.util.option.Option;
 import org.dockbox.hartshorn.web.session.codec.SessionIdCodec;
-
-import java.time.format.DateTimeFormatter;
-import java.util.function.Predicate;
 
 /**
  * Transport for {@link SessionId} that uses HTTP headers to store and retrieve session IDs. If the session has a known

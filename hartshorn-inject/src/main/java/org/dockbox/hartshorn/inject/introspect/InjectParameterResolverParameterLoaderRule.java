@@ -16,11 +16,9 @@
 
 package org.dockbox.hartshorn.inject.introspect;
 
-import org.dockbox.hartshorn.inject.InjectorConfiguration;
 import org.dockbox.hartshorn.inject.populate.ComponentRequiredException;
 import org.dockbox.hartshorn.inject.populate.InjectParameterResolver;
 import org.dockbox.hartshorn.inject.populate.PopulateComponentContext;
-import org.dockbox.hartshorn.inject.targets.AnnotatedInjectionPointRequireRule;
 import org.dockbox.hartshorn.inject.targets.InjectionPoint;
 import org.dockbox.hartshorn.inject.targets.RequireInjectionPointRule;
 import org.dockbox.hartshorn.util.introspect.util.ParameterLoaderRule;

@@ -16,12 +16,11 @@
 
 package org.dockbox.hartshorn.web.session.codec;
 
+import java.security.SecureRandom;
 import org.dockbox.hartshorn.sessions.SessionId;
 import org.dockbox.hartshorn.sessions.SessionIdGenerationStrategy;
 import org.dockbox.hartshorn.sessions.id.LongSessionId;
 import org.dockbox.hartshorn.util.option.Option;
-
-import java.security.SecureRandom;
 
 /**
  * Codec for {@link LongSessionId}, providing a secure random number generator for session ID generation. Number
@@ -58,8 +57,7 @@ public class LongSessionIdCodec implements SessionIdCodec<LongSessionId> {
         try {
             long id = Long.parseLong(encoded);
             return Option.of(new LongSessionId(id));
-        }
-        catch (NumberFormatException e) {
+        } catch (NumberFormatException e) {
             return Option.empty();
         }
     }

@@ -17,10 +17,9 @@
 package org.dockbox.hartshorn.web.message;
 
 import jakarta.servlet.http.HttpServletRequest;
+import java.util.Map;
 import org.dockbox.hartshorn.util.option.Option;
 import org.dockbox.hartshorn.web.session.WebSessionContext;
-
-import java.util.Map;
 
 /**
  * Utility class describing common attributes of {@link HttpServletRequest servlet requests} within
@@ -61,6 +60,7 @@ public class RequestAttributes {
     public static WebSessionContext sessionContext(HttpServletRequest request) {
         return Option.of(request.getAttribute(REQUEST_SESSION))
                 .ofType(WebSessionContext.class)
-                .orElseThrow(() -> new IllegalStateException("No session found for request, was it not attached in filter?"));
+                .orElseThrow(() ->
+                        new IllegalStateException("No session found for request, was it not attached in filter?"));
     }
 }
