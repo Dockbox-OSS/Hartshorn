@@ -80,7 +80,7 @@ public class InstantiationStrategyComponentProviderStrategy implements Component
             ComponentProviderStrategyChain<T> chain,
             BindingHierarchy<T> hierarchy)
             throws ApplicationException {
-        InstantiationStrategy<T> strategy = componentKey.selectionStrategy().selectProvider(hierarchy);
+        InstantiationStrategy<T> strategy = componentKey.selectionStrategy().select(hierarchy.priorityProviders());
         if (strategy != null) {
             return this.createFromInstantiationStrategy(
                     requestContext, chain, strategy, componentKey.scope().orElse(this.defaultScope));

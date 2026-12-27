@@ -16,11 +16,11 @@
 
 package org.dockbox.hartshorn.inject.collection;
 
-import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 import org.dockbox.hartshorn.inject.ComponentKey;
+import org.dockbox.hartshorn.inject.annotations.Priority;
 import org.dockbox.hartshorn.inject.binding.AbstractBindingHierarchy;
 import org.dockbox.hartshorn.inject.binding.BindingHierarchy;
 import org.dockbox.hartshorn.inject.provider.InstantiationStrategy;
@@ -47,22 +47,22 @@ public class CollectionBindingHierarchy<T> extends AbstractBindingHierarchy<Comp
     @Override
     public CollectionBindingHierarchy<T> merge(BindingHierarchy<ComponentCollection<T>> hierarchy) {
         CollectionBindingHierarchy<T> merged = new CollectionBindingHierarchy<>(this.key());
-        Map<Integer, CollectionInstantiationStrategy<T>> strategies = new HashMap<>();
+        Set<CollectionInstantiationStrategy<T>> strategies = new HashSet<>();
         // Collect strategies from current instance
         for (Map.Entry<Integer, InstantiationStrategy<ComponentCollection<T>>> entry : this) {
-            strategies.put(entry.getKey(), (CollectionInstantiationStrategy<T>) entry.getValue());
+            strategies.add((CollectionInstantiationStrategy<T>) entry.getValue());
         }
         // Collect and merge strategies from given instance
         for (Map.Entry<Integer, InstantiationStrategy<ComponentCollection<T>>> entry : hierarchy) {
             if (entry.getValue() instanceof CollectionInstantiationStrategy<T> collectionStrategy) {
                 Set<InstantiationStrategy<T>> providers = new HashSet<>(collectionStrategy.providers());
-                if (strategies.containsKey(entry.getKey())) {
-                    providers.addAll(strategies.get(entry.getKey()).providers());
+                for (CollectionInstantiationStrategy<T> strategy : strategies) {
+                    providers.addAll(strategy.providers());
                 }
                 // New strategy to prevent modifications to original hierarchies
-                var strategy = new CollectionInstantiationStrategy<T>();
+                var strategy = new CollectionInstantiationStrategy<T>(Priority.DEFAULT_PRIORITY);
                 strategy.addAll(providers);
-                strategies.put(entry.getKey(), strategy);
+                strategies.add(strategy);
             } else {
                 throw new IllegalArgumentException("Only CollectionInstantiationStrategy instances can be merged"
                         + " into a CollectionBindingHierarchy");
@@ -73,10 +73,9 @@ public class CollectionBindingHierarchy<T> extends AbstractBindingHierarchy<Comp
     }
 
     @Override
-    public BindingHierarchy<ComponentCollection<T>> add(
-            int priority, InstantiationStrategy<ComponentCollection<T>> strategy) {
+    public BindingHierarchy<ComponentCollection<T>> add(InstantiationStrategy<ComponentCollection<T>> strategy) {
         if (strategy instanceof CollectionInstantiationStrategy<T>) {
-            return super.add(priority, strategy);
+            return super.add(strategy);
         } else {
             throw new IllegalArgumentException(
                     "Only CollectionInstantiationStrategy instances can be added" + " to a CollectionBindingHierarchy");
@@ -90,8 +89,9 @@ public class CollectionBindingHierarchy<T> extends AbstractBindingHierarchy<Comp
                 // Map due to type parameter
                 .map(strategy -> (CollectionInstantiationStrategy<T>) strategy)
                 .orCompute(() -> {
-                    CollectionInstantiationStrategy<T> collectionStrategy = new CollectionInstantiationStrategy<>();
-                    this.add(priority, collectionStrategy);
+                    CollectionInstantiationStrategy<T> collectionStrategy =
+                            new CollectionInstantiationStrategy<>(priority);
+                    this.add(collectionStrategy);
                     return collectionStrategy;
                 });
     }

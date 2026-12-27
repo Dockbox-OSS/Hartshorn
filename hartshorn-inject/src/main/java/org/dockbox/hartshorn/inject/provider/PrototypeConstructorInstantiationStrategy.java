@@ -19,6 +19,7 @@ package org.dockbox.hartshorn.inject.provider;
 import org.dockbox.hartshorn.inject.ComponentKey;
 import org.dockbox.hartshorn.inject.ComponentRequestContext;
 import org.dockbox.hartshorn.inject.InjectionCapableApplication;
+import org.dockbox.hartshorn.inject.annotations.Priority;
 import org.dockbox.hartshorn.inject.introspect.ComponentExecutableInvocationAdapter;
 import org.dockbox.hartshorn.inject.introspect.InjectorExecutableInvocationAdapter;
 import org.dockbox.hartshorn.inject.scope.Scope;
@@ -54,10 +55,16 @@ public final class PrototypeConstructorInstantiationStrategy<C> implements TypeA
 
     private ConstructorView<? extends C> optimalConstructor;
     private boolean lazy = true;
+    private int priority = Priority.DEFAULT_PRIORITY;
 
     private PrototypeConstructorInstantiationStrategy(ComponentKey<? extends C> type, LifecycleType lifecycleType) {
         this.componentKey = type;
         this.lifecycleType = lifecycleType;
+    }
+
+    public InstantiationStrategy<C> priority(int priority) {
+        this.priority = priority;
+        return this;
     }
 
     /**
@@ -115,10 +122,12 @@ public final class PrototypeConstructorInstantiationStrategy<C> implements TypeA
                     // Prefer component scope, but fall back to the given scope (which may be null,
                     // for global)
                     .scope(this.componentKey.scope().orElse(scope));
-            return contextAdapter
-                    .create(constructor.get())
-                    .cast(this.type())
-                    .map(instance -> ComponentObjectContainer.ofLifecycleType(instance, this.lifecycleType));
+            return contextAdapter.create(constructor.get()).cast(this.type()).map(instance -> {
+                ComponentObjectContainer<C> container =
+                        ComponentObjectContainer.ofLifecycleType(instance, this.lifecycleType);
+                container.priority(this.priority);
+                return container;
+            });
         } catch (Throwable throwable) {
             throw new ApplicationException(
                     "Failed to create instance of type " + this.type().getName(), throwable);
@@ -133,6 +142,11 @@ public final class PrototypeConstructorInstantiationStrategy<C> implements TypeA
     @Override
     public Tristate defaultLazy() {
         return Tristate.valueOf(this.lazy);
+    }
+
+    @Override
+    public int priority() {
+        return this.priority;
     }
 
     private Option<? extends ConstructorView<? extends C>> optimalConstructor(InjectionCapableApplication application)

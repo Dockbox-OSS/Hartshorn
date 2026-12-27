@@ -16,9 +16,9 @@
 
 package org.dockbox.hartshorn.inject.provider.selection;
 
-import java.util.SortedSet;
+import java.util.NavigableMap;
+import java.util.NavigableSet;
 import org.dockbox.hartshorn.inject.binding.BindingHierarchy;
-import org.dockbox.hartshorn.inject.provider.InstantiationStrategy;
 
 /**
  * A {@link ProviderSelectionStrategy} which selects the provider with the highest priority, as long
@@ -38,16 +38,13 @@ public record MaximumPriorityProviderSelectionStrategy(long maximumPriorityExclu
         implements ProviderSelectionStrategy {
 
     @Override
-    public <T> InstantiationStrategy<T> selectProvider(BindingHierarchy<T> hierarchy) {
+    public <T> T select(NavigableMap<Integer, T> hierarchy) {
+        NavigableSet<Integer> priorities = hierarchy.navigableKeySet();
         // In ascending order, so need to iterate backwards until the first provider with a priority
         // lower than the maximum
-        SortedSet<Integer> priorities = hierarchy.priorities();
-        for (Integer priority : priorities.reversed()) {
+        for (Integer priority : priorities) {
             if (priority < this.maximumPriorityExclusive) {
-                return hierarchy
-                        .get(priority)
-                        .orElseThrow(() -> new IllegalStateException(
-                                "No provider found for priority %d, but priority was reported.".formatted(priority)));
+                return hierarchy.get(priority);
             }
         }
         return null;

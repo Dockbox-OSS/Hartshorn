@@ -1,5 +1,5 @@
 /*
- * Copyright 2019-2025 the original author or authors.
+ * Copyright 2019-2026 the original author or authors.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -16,10 +16,10 @@
 
 package org.dockbox.hartshorn.inject.provider.selection;
 
+import java.util.NavigableMap;
 import org.dockbox.hartshorn.inject.ComponentKey;
 import org.dockbox.hartshorn.inject.binding.BindingHierarchy;
 import org.dockbox.hartshorn.inject.provider.ComponentProvider;
-import org.dockbox.hartshorn.inject.provider.InstantiationStrategy;
 
 /**
  * A strategy for selecting a provider from a {@link BindingHierarchy}. Strategies can be provided
@@ -46,13 +46,12 @@ import org.dockbox.hartshorn.inject.provider.InstantiationStrategy;
 public interface ProviderSelectionStrategy {
 
     /**
-     * Selects a provider from the provided hierarchy, or returns {@code null} if no provider could
-     * be selected.
+     * Selects from the provided map, or returns {@code null} if no value could be selected.
      *
-     * @param hierarchy the hierarchy from which to select a provider
-     * @param <T> the type of the provider
+     * @param hierarchy the map from which to select a prioritized value
+     * @param <T> the type of the value
      *
-     * @return the selected provider, or {@code null} if no provider could be selected
+     * @return the selected value, or {@code null} if no value could be selected
      */
-    <T> InstantiationStrategy<T> selectProvider(BindingHierarchy<T> hierarchy);
+    <T> T select(NavigableMap<Integer, T> hierarchy);
 }

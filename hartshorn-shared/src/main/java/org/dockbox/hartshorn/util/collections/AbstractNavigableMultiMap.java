@@ -41,7 +41,7 @@ import java.util.TreeMap;
 public abstract class AbstractNavigableMultiMap<K, V> extends StandardMultiMap<K, V>
         implements NavigableMultiMap<K, V> {
 
-    private final Comparator<? super K> comparator;
+    protected final Comparator<? super K> comparator;
 
     protected AbstractNavigableMultiMap(Comparator<? super K> comparator) {
         this.comparator = comparator;

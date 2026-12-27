@@ -19,7 +19,6 @@ package org.dockbox.hartshorn.inject.provider.strategy;
 import org.dockbox.hartshorn.inject.ComponentKey;
 import org.dockbox.hartshorn.inject.ComponentRequestContext;
 import org.dockbox.hartshorn.inject.ComponentResolutionException;
-import org.dockbox.hartshorn.inject.provider.ComponentObjectContainer;
 import org.dockbox.hartshorn.inject.provider.ComponentProvider;
 import org.dockbox.hartshorn.inject.provider.ObjectContainer;
 import org.dockbox.hartshorn.inject.provider.SingletonCacheComponentProvider;
@@ -49,12 +48,11 @@ public class SingletonCacheComponentProviderStrategy implements ComponentProvide
         if (chain.componentProvider() instanceof SingletonCacheComponentProvider singletonCacheComponentProvider) {
             SingletonCache singletonCache = singletonCacheComponentProvider.singletonCache();
             if (singletonCache.contains(componentKey)) {
-                T instance = singletonCache
+                ObjectContainer<T> container = singletonCache
                         .get(componentKey)
                         .orElseThrow(() -> new ComponentResolutionException("No instance found for key "
                                 + componentKey
                                 + ", but the key was present in the singleton cache"));
-                ObjectContainer<T> container = ComponentObjectContainer.ofSingleton(instance);
                 container.processed(true);
                 return container;
             }

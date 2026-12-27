@@ -196,7 +196,7 @@ public class HierarchyBindingFunction<T> implements AliasBindingFunction<T> {
                             + "ensure the new binding is a singleton")
                     .formatted(this.hierarchy().key()));
         }
-        return this.add(new SupplierInstantiationStrategy<>(supplier));
+        return this.add(new SupplierInstantiationStrategy<>(supplier, this.priority));
     }
 
     @Override
@@ -210,12 +210,12 @@ public class HierarchyBindingFunction<T> implements AliasBindingFunction<T> {
             throw new IllegalModificationException("Cannot bind null instance");
         }
         if (this.processAfterInitialization) {
-            return this.add(new SingletonInstantiationStrategy<>(instance));
+            return this.add(new SingletonInstantiationStrategy<>(instance, this.priority));
         } else {
             // If no processing should happen, then we can immediately cache the instance
-            this.singletonCache.put(this.hierarchy.key(), instance);
+            this.singletonCache.put(this.hierarchy.key(), this.priority, instance);
             for (ComponentKey<? super T> alias : this.hierarchy.aliases()) {
-                this.singletonCache.put(alias, instance);
+                this.singletonCache.put(alias, this.priority, instance);
             }
             return this.binder();
         }
@@ -229,7 +229,7 @@ public class HierarchyBindingFunction<T> implements AliasBindingFunction<T> {
 
     @Override
     public Binder lazySingleton(CheckedFunction<Scope, T> supplier) {
-        return this.add(new LazySingletonInstantiationStrategy<>(supplier));
+        return this.add(new LazySingletonInstantiationStrategy<>(supplier, this.priority));
     }
 
     @Override
@@ -265,7 +265,8 @@ public class HierarchyBindingFunction<T> implements AliasBindingFunction<T> {
      */
     protected Binder add(InstantiationStrategy<T> strategy) {
         strategy = strategy.map(new ProcessAfterInitializationFunction<>(this.processAfterInitialization));
-        this.hierarchy().add(this.priority, strategy);
+        this.priority = strategy.priority();
+        this.hierarchy().add(strategy);
         return this.binder();
     }
 

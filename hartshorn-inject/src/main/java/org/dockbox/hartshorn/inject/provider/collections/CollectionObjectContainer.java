@@ -51,7 +51,9 @@ public class CollectionObjectContainer<E> extends AbstractObjectContainer<Compon
         }
         // Do not mark any of the containers as processed, that remains up to the provider to do
         // as this (collection) container does not have its own processing state
-        return new CollectionObjectContainer<>(instance);
+        CollectionObjectContainer<E> container = new CollectionObjectContainer<>(instance);
+        container.priority(this.priority());
+        return container;
     }
 
     @Override

@@ -41,11 +41,14 @@ class BindingHierarchyTests {
     void iteratorIsSorted() {
         BindingHierarchy<Contract> hierarchy = new NativePrunableBindingHierarchy<>(ComponentKey.of(Contract.class));
         hierarchy.add(
-                0, PrototypeConstructorInstantiationStrategy.forSingleton(ComponentKey.of(ImplementationA.class)));
+                PrototypeConstructorInstantiationStrategy.<Contract>forSingleton(ComponentKey.of(ImplementationA.class))
+                        .priority(0));
         hierarchy.add(
-                1, PrototypeConstructorInstantiationStrategy.forSingleton(ComponentKey.of(ImplementationB.class)));
+                PrototypeConstructorInstantiationStrategy.<Contract>forSingleton(ComponentKey.of(ImplementationB.class))
+                        .priority(1));
         hierarchy.add(
-                2, PrototypeConstructorInstantiationStrategy.forSingleton(ComponentKey.of(ImplementationC.class)));
+                PrototypeConstructorInstantiationStrategy.<Contract>forSingleton(ComponentKey.of(ImplementationC.class))
+                        .priority(2));
 
         int next = 2;
         for (Entry<Integer, InstantiationStrategy<Contract>> entry : hierarchy) {
@@ -62,11 +65,16 @@ class BindingHierarchyTests {
 
         BindingHierarchy<Contract> secondHierarchy = new NativePrunableBindingHierarchy<>(key);
         secondHierarchy.add(
-                2, PrototypeConstructorInstantiationStrategy.forSingleton(ComponentKey.of(ImplementationC.class)));
+                PrototypeConstructorInstantiationStrategy.<Contract>forSingleton(ComponentKey.of(ImplementationC.class))
+                        .priority(2));
 
         binder.hierarchy(key)
-                .add(0, PrototypeConstructorInstantiationStrategy.forSingleton(ComponentKey.of(ImplementationA.class)))
-                .add(1, PrototypeConstructorInstantiationStrategy.forSingleton(ComponentKey.of(ImplementationB.class)))
+                .add(PrototypeConstructorInstantiationStrategy.<Contract>forSingleton(
+                                ComponentKey.of(ImplementationA.class))
+                        .priority(0))
+                .add(PrototypeConstructorInstantiationStrategy.<Contract>forSingleton(
+                                ComponentKey.of(ImplementationB.class))
+                        .priority(1))
                 .merge(secondHierarchy);
 
         BindingHierarchy<Contract> hierarchy = binder.hierarchy(key);

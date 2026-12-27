@@ -16,9 +16,8 @@
 
 package org.dockbox.hartshorn.inject.provider.selection;
 
-import java.util.List;
+import java.util.NavigableMap;
 import org.dockbox.hartshorn.inject.binding.BindingHierarchy;
-import org.dockbox.hartshorn.inject.provider.InstantiationStrategy;
 
 /**
  * A strategy for selecting the provider with the highest priority from a {@link BindingHierarchy}.
@@ -39,11 +38,7 @@ public class HighestPriorityProviderSelectionStrategy implements ProviderSelecti
     public static final ProviderSelectionStrategy INSTANCE = new HighestPriorityProviderSelectionStrategy();
 
     @Override
-    public <T> InstantiationStrategy<T> selectProvider(BindingHierarchy<T> hierarchy) {
-        List<InstantiationStrategy<T>> strategies = hierarchy.providers();
-        if (strategies.isEmpty()) {
-            return null;
-        }
-        return strategies.getFirst();
+    public <T> T select(NavigableMap<Integer, T> hierarchy) {
+        return hierarchy.isEmpty() ? null : hierarchy.firstEntry().getValue();
     }
 }

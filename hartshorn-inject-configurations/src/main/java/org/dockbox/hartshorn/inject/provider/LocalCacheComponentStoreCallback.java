@@ -39,7 +39,8 @@ public class LocalCacheComponentStoreCallback implements ComponentStoreCallback 
 
     @Override
     public <T> void store(ComponentKey<T> key, ObjectContainer<T> container) {
-        this.actOnSingletonOnly(container, () -> this.singletonCache.put(key, container.instance()));
+        this.actOnSingletonOnly(
+                container, () -> this.singletonCache.put(key, container.priority(), container.instance()));
     }
 
     @Override
@@ -49,11 +50,11 @@ public class LocalCacheComponentStoreCallback implements ComponentStoreCallback 
 
     private <T> void lockSingleton(ComponentKey<T> key, ObjectContainer<T> container) {
         this.singletonCache.get(key).peek(instance -> {
-            if (instance != container.instance()) {
+            if (instance.instance() != container.instance()) {
                 this.store(key, container);
             }
         });
-        this.singletonCache.lock(key);
+        this.singletonCache.lock(key, container.priority());
     }
 
     private <T> void actOnSingletonOnly(ObjectContainer<T> container, Runnable singletonOperation) {

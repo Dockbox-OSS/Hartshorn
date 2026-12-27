@@ -41,10 +41,12 @@ import org.dockbox.hartshorn.util.option.Option;
 public class LazySingletonInstantiationStrategy<T> implements NonTypeAwareInstantiationStrategy<T> {
 
     private final CheckedFunction<Scope, T> supplier;
+    private final int priority;
     private T instance;
 
-    public LazySingletonInstantiationStrategy(CheckedFunction<Scope, T> supplier) {
+    public LazySingletonInstantiationStrategy(CheckedFunction<Scope, T> supplier, int priority) {
         this.supplier = supplier;
+        this.priority = priority;
     }
 
     @Override
@@ -63,7 +65,9 @@ public class LazySingletonInstantiationStrategy<T> implements NonTypeAwareInstan
                 throw new IllegalModificationException("Cannot bind null instance");
             }
         }
-        return Option.of(ComponentObjectContainer.ofSingleton(this.instance));
+        ComponentObjectContainer<T> container = ComponentObjectContainer.ofSingleton(this.instance);
+        container.priority(this.priority);
+        return Option.of(container);
     }
 
     @Override
@@ -74,6 +78,11 @@ public class LazySingletonInstantiationStrategy<T> implements NonTypeAwareInstan
     @Override
     public Tristate defaultLazy() {
         return Tristate.TRUE;
+    }
+
+    @Override
+    public int priority() {
+        return this.priority;
     }
 
     @Override

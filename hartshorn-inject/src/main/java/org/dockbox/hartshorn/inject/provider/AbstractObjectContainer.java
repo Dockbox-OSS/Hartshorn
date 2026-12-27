@@ -16,6 +16,7 @@
 
 package org.dockbox.hartshorn.inject.provider;
 
+import org.dockbox.hartshorn.inject.annotations.Priority;
 import org.dockbox.hartshorn.util.describe.ObjectDescriber;
 
 /**
@@ -31,6 +32,7 @@ import org.dockbox.hartshorn.util.describe.ObjectDescriber;
 public abstract class AbstractObjectContainer<T> implements ObjectContainer<T> {
 
     private final T instance;
+    private int priority = Priority.DEFAULT_PRIORITY;
 
     protected AbstractObjectContainer(T instance) {
         this.instance = instance;
@@ -44,6 +46,15 @@ public abstract class AbstractObjectContainer<T> implements ObjectContainer<T> {
     @Override
     public T instance() {
         return this.instance;
+    }
+
+    public void priority(int priority) {
+        this.priority = priority;
+    }
+
+    @Override
+    public int priority() {
+        return this.priority;
     }
 
     @Override

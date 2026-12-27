@@ -201,6 +201,7 @@ public class ConfigurableDependencyContext<T> extends AbstractDependencyContext<
          * @return the builder
          */
         public AutoConfiguringDependencyContextBuilder<T> supplier(PrototypeInstantiationStrategy<T> supplier) {
+            this.priority(supplier.priority());
             this.supplier = supplier;
             return this;
         }

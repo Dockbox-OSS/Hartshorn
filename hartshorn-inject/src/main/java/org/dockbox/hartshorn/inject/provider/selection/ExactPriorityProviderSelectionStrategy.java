@@ -16,8 +16,8 @@
 
 package org.dockbox.hartshorn.inject.provider.selection;
 
+import java.util.NavigableMap;
 import org.dockbox.hartshorn.inject.binding.BindingHierarchy;
-import org.dockbox.hartshorn.inject.provider.InstantiationStrategy;
 
 /**
  * A strategy for selecting a specific provider from a {@link BindingHierarchy}, based on the exact
@@ -34,7 +34,7 @@ import org.dockbox.hartshorn.inject.provider.InstantiationStrategy;
 public record ExactPriorityProviderSelectionStrategy(int priority) implements ProviderSelectionStrategy {
 
     @Override
-    public <T> InstantiationStrategy<T> selectProvider(BindingHierarchy<T> hierarchy) {
-        return hierarchy.get(this.priority).orNull();
+    public <T> T select(NavigableMap<Integer, T> hierarchy) {
+        return hierarchy.get(this.priority);
     }
 }

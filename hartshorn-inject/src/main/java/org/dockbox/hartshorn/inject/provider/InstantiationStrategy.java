@@ -89,4 +89,6 @@ public sealed interface InstantiationStrategy<T>
      * @return The default laziness of components provided by this provider.
      */
     Tristate defaultLazy();
+
+    int priority();
 }
