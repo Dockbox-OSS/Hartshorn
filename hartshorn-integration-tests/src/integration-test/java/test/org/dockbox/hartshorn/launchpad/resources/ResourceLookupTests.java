@@ -16,7 +16,13 @@
 
 package test.org.dockbox.hartshorn.launchpad.resources;
 
-import static org.assertj.core.api.Assertions.assertThat;
+import org.dockbox.hartshorn.inject.annotations.Inject;
+import org.dockbox.hartshorn.launchpad.environment.FileSystemProvider;
+import org.dockbox.hartshorn.launchpad.resources.ResourceLookup;
+import org.dockbox.hartshorn.test.annotations.TestResources;
+import org.dockbox.hartshorn.test.junit.HartshornIntegrationTest;
+import org.dockbox.hartshorn.util.collections.CollectionUtilities;
+import org.junit.jupiter.api.Test;
 
 import java.io.File;
 import java.io.IOException;
@@ -24,12 +30,8 @@ import java.net.URI;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Set;
-import org.dockbox.hartshorn.inject.annotations.Inject;
-import org.dockbox.hartshorn.launchpad.environment.FileSystemProvider;
-import org.dockbox.hartshorn.launchpad.resources.ResourceLookup;
-import org.dockbox.hartshorn.test.junit.HartshornIntegrationTest;
-import org.dockbox.hartshorn.util.collections.CollectionUtilities;
-import org.junit.jupiter.api.Test;
+
+import static org.assertj.core.api.Assertions.assertThat;
 
 @HartshornIntegrationTest(includeBasePackages = false)
 class ResourceLookupTests {
@@ -41,6 +43,7 @@ class ResourceLookupTests {
     private FileSystemProvider fileSystemProvider;
 
     @Test
+    @TestResources("sample.txt")
     void classpathLookup() {
         this.testResourceLookup("classpath:sample.txt");
     }

@@ -28,15 +28,24 @@ import org.dockbox.hartshorn.inject.ObjectFactory;
 import org.dockbox.hartshorn.inject.ReflectionObjectFactory;
 import org.dockbox.hartshorn.launchpad.SimpleApplicationContext;
 import org.dockbox.hartshorn.launchpad.activation.ModuleActivator;
+import org.dockbox.hartshorn.launchpad.environment.ClassLoaderClasspathResourceLocator;
 import org.dockbox.hartshorn.launchpad.environment.ConfigurableApplicationEnvironment;
 import org.dockbox.hartshorn.launchpad.launch.StandardApplicationContextFactory;
 import org.dockbox.hartshorn.launchpad.properties.EnvironmentProfilesPropertyRegistryFactory;
+import org.dockbox.hartshorn.launchpad.properties.PropertiesSource;
+import org.dockbox.hartshorn.launchpad.resources.ClassPathResourceLookupStrategy;
+import org.dockbox.hartshorn.launchpad.resources.StrategyResourceLookup;
 import org.dockbox.hartshorn.launchpad.test.ApplicationTestManager;
 import org.dockbox.hartshorn.profiles.support.CompositeProfileNameResolver;
 import org.dockbox.hartshorn.profiles.support.FromPropertyProfileNameResolver;
 import org.dockbox.hartshorn.test.annotations.TestComponents;
+import org.dockbox.hartshorn.test.annotations.TestProfiles;
+import org.dockbox.hartshorn.test.annotations.TestResources;
 import org.dockbox.hartshorn.test.junit.HartshornIntegrationTest;
+import org.dockbox.hartshorn.util.collections.CollectionUtilities;
 import org.dockbox.hartshorn.util.configure.Customizer;
+
+import java.util.stream.Collectors;
 
 /**
  * Customizer for the {@link StandardApplicationContextFactory} that configures the application
@@ -78,6 +87,8 @@ public record IntegrationTestApplicationFactoryCustomizer(
                                 new FromPropertyProfileNameResolver(),
                                 new FromTestAnnotationProfileNameResolver(this.testComponentSources)));
                     }));
+
+            registerTestResources(environment);
         };
         constructor.environment(ConfigurableApplicationEnvironment.create(
                 environmentCustomizer.compose(this.applicationCustomizer::customizeEnvironment)));
@@ -129,6 +140,43 @@ public record IntegrationTestApplicationFactoryCustomizer(
                 config -> config.addAll(this.instantiateAll(List.of(testDecorator.componentPostProcessors()))));
         constructor.binderPostProcessors(
                 config -> config.addAll(this.instantiateAll(List.of(testDecorator.binderPostProcessors()))));
+    }
+
+    private void registerTestResources(ConfigurableApplicationEnvironment.Configurer environment) {
+        Set<String> includedResources = this.testComponentSources.stream()
+                .filter(source -> source.isAnnotationPresent(TestResources.class))
+                .map(source -> source.getAnnotation(TestResources.class))
+                .flatMap(testResources -> Arrays.stream(testResources.value()))
+                .collect(Collectors.toSet());
+
+        Set<String> additionalProfileResources = this.testComponentSources.stream()
+                .filter(source -> source.isAnnotationPresent(TestProfiles.class))
+                .map(source -> source.getAnnotation(TestProfiles.class))
+                .flatMap(testProfiles -> Arrays.stream(testProfiles.value()))
+                .map(profile -> EnvironmentProfilesPropertyRegistryFactory.DEFAULT_CONFIGURATION_NAME + "-" + profile + ".*")
+                .collect(Collectors.toSet());
+
+        String classpathPrefix = ClassPathResourceLookupStrategy.NAME + StrategyResourceLookup.STRATEGY_SEPARATOR;
+        Set<String> additionalPropertyResources = this.testComponentSources.stream()
+                .filter(source -> source.isAnnotationPresent(PropertiesSource.class))
+                .map(source -> source.getAnnotation(PropertiesSource.class))
+                .flatMap(propertiesSource -> Arrays.stream(propertiesSource.value()))
+                .filter(source -> source.startsWith(classpathPrefix))
+                .map(source -> source.substring(classpathPrefix.length()))
+                .collect(Collectors.toSet());
+
+        Set<String> allPropertyResources = CollectionUtilities.merge(
+                includedResources,
+                additionalPropertyResources,
+                additionalProfileResources
+        );
+
+        // If nothing was provided, everything is excluded by default to prevent
+        // false-positive inclusion.
+        environment.classpathResourceLocator(env -> new FilteredClasspathResourceLocator(
+                allPropertyResources,
+                new ClassLoaderClasspathResourceLocator(env.input())
+        ));
     }
 
     private static void registerStandaloneComponents(
