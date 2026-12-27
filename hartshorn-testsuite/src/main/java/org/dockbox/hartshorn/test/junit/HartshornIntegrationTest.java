@@ -32,6 +32,8 @@ import org.dockbox.hartshorn.launchpad.activation.ModuleActivator;
 import org.dockbox.hartshorn.launchpad.launch.StandardApplicationBuilder;
 import org.dockbox.hartshorn.launchpad.launch.StandardApplicationContextFactory;
 import org.dockbox.hartshorn.test.TestApplicationCustomizer;
+import org.dockbox.hartshorn.test.annotations.TestResourceStrategy;
+import org.dockbox.hartshorn.test.resources.TestPropertiesTestResourceLocator;
 import org.dockbox.hartshorn.util.configure.Customizer;
 import org.dockbox.hartshorn.util.introspect.annotations.Extends;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -59,6 +61,7 @@ import org.junit.jupiter.api.extension.Extension;
     HartshornJUnitCleanupCallback.class,
     HartshornJUnitIntegrationTestBootstrapCallback.class,
 })
+@TestResourceStrategy(TestPropertiesTestResourceLocator.class)
 @Extends(Populate.class)
 @Populate(Populate.Type.FIELDS)
 public @interface HartshornIntegrationTest {

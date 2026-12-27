@@ -27,6 +27,7 @@ import java.util.Set;
 import org.dockbox.hartshorn.inject.annotations.Inject;
 import org.dockbox.hartshorn.launchpad.environment.FileSystemProvider;
 import org.dockbox.hartshorn.launchpad.resources.ResourceLookup;
+import org.dockbox.hartshorn.test.annotations.TestResources;
 import org.dockbox.hartshorn.test.junit.HartshornIntegrationTest;
 import org.dockbox.hartshorn.util.collections.CollectionUtilities;
 import org.junit.jupiter.api.Test;
@@ -41,6 +42,7 @@ class ResourceLookupTests {
     private FileSystemProvider fileSystemProvider;
 
     @Test
+    @TestResources("sample.txt")
     void classpathLookup() {
         this.testResourceLookup("classpath:sample.txt");
     }
