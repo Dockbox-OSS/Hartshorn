@@ -17,15 +17,13 @@
 offers support for modular, scalable, and testable application development using Java and other
 JVM-based languages. Its main objective is to simplify the creation and administration of complex
 JVM applications by providing developers with an easy to use ecosystem of utilities and conventions.
-To learn more about Hartshorn's fundamental technologies and principles, you can refer to the
-dedicated topic on [core technologies](https://hartshorn.dockbox.org/core/cdi/).
 
 <hr>
 
 ## Getting started
 
 If you are new to Hartshorn, the official documentation website has
-a [getting started](https://hartshorn.dockbox.org/getting-started/setup/) section that provides
+a [getting started](https://hartshorn.dockbox.org/core/setup/index.html) section that provides
 comprehensive guides to help you get started quickly. The guides use Hartshorn's application starter
 to facilitate your initial setup. Additionally, if you only need the Maven dependencies for your
 project, they are listed below for your convenience.
@@ -34,7 +32,7 @@ project, they are listed below for your convenience.
 
 The framework provides the flexibility to selectively utilize the required modules by including
 their dedicated dependencies. You can access all the modules and their corresponding releases
-on [Maven Central](https://central.sonatype.dev/namespace/org.dockbox.hartshorn).
+on [Maven Central](https://central.sonatype.com/namespace/org.dockbox.hartshorn).
 
 To begin, add the following Maven dependency:
 
@@ -46,7 +44,7 @@ To begin, add the following Maven dependency:
 </dependency>
 ```
 
-If you are using Gradle, use this implementation:
+Or, if you are using Gradle:
 
 ```groovy
 implementation "org.dockbox.hartshorn:hartshorn-launchpad:$version"
@@ -62,7 +60,7 @@ point of your application and performs the bootstrapping process. The process in
 self-contained `ApplicationContext` that manages your application's lifecycle.
 
 ```java
-public static void main(String[] args) {
+void main(String[] args) {
     // Derives the main class automatically ..
     ApplicationContext applicationContext = HartshornApplication.create(args);
 
@@ -77,8 +75,8 @@ public static void main(String[] args) {
 ```
 
 `ApplicationContext` is at the heart of Hartshorn, and its primary responsibility is to manage your
-application's lifecycle. It also manages your application's dependency injection container, which
-enables the injection of dependencies.
+application's lifecycle. It also manages your application's IoC container, which enables the 
+injection of dependencies.
 
 ### Dependency injection
 
@@ -98,8 +96,8 @@ public class HelloWorldConfiguration {
     }
     
     @Prototype // Created each time it is requested
-    public OtherComponent otherComponent() {
-        return new OtherComponent();
+    public Greeting otherComponent(String message) {
+        return new StringGreeting(message);
     }
 }
 ```
@@ -125,19 +123,19 @@ Finally, we can bring everything together and print "Hello World!" to the consol
 `SampleService`.
 
 ```java
-public static void main(String[] args) {
-    ApplicationContext applicationContext = HartshornApplication.create();
-    HelloWorldComponent helloWorldComponent = applicationContext.get(HelloWorldComponent.class);
+void main(String[] args) {
+    var applicationContext = HartshornApplication.create();
+    var helloWorldComponent = applicationContext.get(HelloWorldComponent.class);
     helloWorldComponent.sayHelloWorld();
 }
 ```
 
 ### Next steps
 
-Once you've taken your first steps with Hartshorn, it's essential to expand your knowledge of the
-framework. The [documentation](https://hartshorn.dockbox.org/) is an excellent starting point that
-will help you become more familiar with the framework. Additionally, you can explore
-the [Launchpad sample applications](./hartshorn-launchpad-samples) for more comprehensive examples.
+Once you've taken your first steps with Hartshorn, you can use the
+[documentation](https://hartshorn.dockbox.org/) as an excellent starting point to help you become 
+more familiar with the framework. Additionally, you can explore the 
+[Launchpad sample applications](./hartshorn-launchpad-samples) for more comprehensive examples.
 
 ## Building Hartshorn
 
@@ -145,13 +143,13 @@ If you want to build Hartshorn yourself, either to access pre-release versions o
 framework, the guide below explains how to build usable JAR artifacts.
 
 > [!IMPORTANT]
-> Note that you will need a Java installation with JDK 21 or a more recent version for all
+> Note that you will need a Java installation with JDK 25 or a more recent version for all
 > platforms.
 
 Hartshorn uses Maven to automate builds, performing several steps before and after a build has
 completed. To build all Hartshorn modules at once, run `mvn clean install` in the base directory.
 This will build all modules and run all tests. If you want to skip tests, you can use the
-`-DskipTests` flag.
+`-DskipTests` flag. Additional run configurations are provided for IntelliJ users.
 
 ## Contributing
 
