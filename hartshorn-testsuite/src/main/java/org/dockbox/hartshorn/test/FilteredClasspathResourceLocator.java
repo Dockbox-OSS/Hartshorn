@@ -23,7 +23,7 @@ import org.dockbox.hartshorn.launchpad.environment.ClasspathResourceLocator;
 import org.dockbox.hartshorn.util.option.Option;
 
 /**
- * A {@link ClasspathResourceLocator that filters resources based on a set of exposed resource
+ * A {@link ClasspathResourceLocator} that filters resources based on a set of exposed resource
  * names. Only resources whose names match the exposed resources (or their prefixes ending with '*')
  * are accessible. Delegates actual resource loading to the provided delegate.
  *
