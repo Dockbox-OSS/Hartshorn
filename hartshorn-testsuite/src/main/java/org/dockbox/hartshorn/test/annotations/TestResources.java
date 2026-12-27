@@ -2,8 +2,10 @@ package org.dockbox.hartshorn.test.annotations;
 
 import org.dockbox.hartshorn.launchpad.environment.ClasspathResourceLocator;
 import org.dockbox.hartshorn.launchpad.resources.Resources;
+import org.dockbox.hartshorn.test.resources.TestResourcesTestResourceLocator;
 
 import java.lang.annotation.ElementType;
+import java.lang.annotation.Inherited;
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
@@ -18,8 +20,10 @@ import java.lang.annotation.Target;
  *
  * @author Guus Lieben
  */
+@Inherited
 @Target({ ElementType.TYPE, ElementType.METHOD })
 @Retention(RetentionPolicy.RUNTIME)
+@TestResourceStrategy(TestResourcesTestResourceLocator.class)
 public @interface TestResources {
 
     /**

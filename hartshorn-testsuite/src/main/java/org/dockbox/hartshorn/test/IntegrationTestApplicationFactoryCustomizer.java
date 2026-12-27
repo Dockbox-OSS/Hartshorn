@@ -16,13 +16,6 @@
 
 package org.dockbox.hartshorn.test;
 
-import java.lang.annotation.Annotation;
-import java.lang.reflect.AnnotatedElement;
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Set;
 import org.dockbox.hartshorn.inject.ImmutableInjectorConfiguration;
 import org.dockbox.hartshorn.inject.ObjectFactory;
 import org.dockbox.hartshorn.inject.ReflectionObjectFactory;
@@ -32,19 +25,21 @@ import org.dockbox.hartshorn.launchpad.environment.ClassLoaderClasspathResourceL
 import org.dockbox.hartshorn.launchpad.environment.ConfigurableApplicationEnvironment;
 import org.dockbox.hartshorn.launchpad.launch.StandardApplicationContextFactory;
 import org.dockbox.hartshorn.launchpad.properties.EnvironmentProfilesPropertyRegistryFactory;
-import org.dockbox.hartshorn.launchpad.properties.PropertiesSource;
-import org.dockbox.hartshorn.launchpad.resources.ClassPathResourceLookupStrategy;
-import org.dockbox.hartshorn.launchpad.resources.StrategyResourceLookup;
 import org.dockbox.hartshorn.launchpad.test.ApplicationTestManager;
 import org.dockbox.hartshorn.profiles.support.CompositeProfileNameResolver;
 import org.dockbox.hartshorn.profiles.support.FromPropertyProfileNameResolver;
 import org.dockbox.hartshorn.test.annotations.TestComponents;
-import org.dockbox.hartshorn.test.annotations.TestProfiles;
-import org.dockbox.hartshorn.test.annotations.TestResources;
+import org.dockbox.hartshorn.test.annotations.TestResourceStrategy;
 import org.dockbox.hartshorn.test.junit.HartshornIntegrationTest;
-import org.dockbox.hartshorn.util.collections.CollectionUtilities;
 import org.dockbox.hartshorn.util.configure.Customizer;
 
+import java.lang.annotation.Annotation;
+import java.lang.reflect.AnnotatedElement;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 /**
@@ -144,37 +139,22 @@ public record IntegrationTestApplicationFactoryCustomizer(
 
     private void registerTestResources(ConfigurableApplicationEnvironment.Configurer environment) {
         Set<String> includedResources = this.testComponentSources.stream()
-                .filter(source -> source.isAnnotationPresent(TestResources.class))
-                .map(source -> source.getAnnotation(TestResources.class))
-                .flatMap(testResources -> Arrays.stream(testResources.value()))
-                .collect(Collectors.toSet());
-
-        Set<String> additionalProfileResources = this.testComponentSources.stream()
-                .filter(source -> source.isAnnotationPresent(TestProfiles.class))
-                .map(source -> source.getAnnotation(TestProfiles.class))
-                .flatMap(testProfiles -> Arrays.stream(testProfiles.value()))
-                .map(profile -> EnvironmentProfilesPropertyRegistryFactory.DEFAULT_CONFIGURATION_NAME + "-" + profile + ".*")
-                .collect(Collectors.toSet());
-
-        String classpathPrefix = ClassPathResourceLookupStrategy.NAME + StrategyResourceLookup.STRATEGY_SEPARATOR;
-        Set<String> additionalPropertyResources = this.testComponentSources.stream()
-                .filter(source -> source.isAnnotationPresent(PropertiesSource.class))
-                .map(source -> source.getAnnotation(PropertiesSource.class))
-                .flatMap(propertiesSource -> Arrays.stream(propertiesSource.value()))
-                .filter(source -> source.startsWith(classpathPrefix))
-                .map(source -> source.substring(classpathPrefix.length()))
-                .collect(Collectors.toSet());
-
-        Set<String> allPropertyResources = CollectionUtilities.merge(
-                includedResources,
-                additionalPropertyResources,
-                additionalProfileResources
-        );
+                .flatMap(source -> Arrays.stream(source.getAnnotations()))
+                .map(Annotation::annotationType)
+                .distinct()
+                .filter(annotation -> annotation.isAnnotationPresent(TestResourceStrategy.class))
+                .map(annotation -> annotation.getAnnotation(TestResourceStrategy.class))
+                .flatMap(strategy -> Arrays.stream(strategy.value()))
+                .map(OBJECT_FACTORY::create)
+                .flatMap(locator -> this.testComponentSources.stream()
+                        .flatMap(source -> locator.locateTestResources(source).stream())
+                )
+                .collect(Collectors.toUnmodifiableSet());
 
         // If nothing was provided, everything is excluded by default to prevent
         // false-positive inclusion.
         environment.classpathResourceLocator(env -> new FilteredClasspathResourceLocator(
-                allPropertyResources,
+                includedResources,
                 new ClassLoaderClasspathResourceLocator(env.input())
         ));
     }
