@@ -16,12 +16,11 @@
 
 package test.org.dockbox.hartshorn.web;
 
+import java.io.IOException;
+import java.net.http.HttpResponse;
 import org.dockbox.hartshorn.test.annotations.TestProperties;
 import org.dockbox.hartshorn.test.annotations.TestResources;
 import org.junit.jupiter.api.Test;
-
-import java.io.IOException;
-import java.net.http.HttpResponse;
 
 public abstract class StaticResourceServletTests extends AbstractWebInteractionTest {
 

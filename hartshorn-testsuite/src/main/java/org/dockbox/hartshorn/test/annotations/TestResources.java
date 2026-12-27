@@ -1,14 +1,29 @@
-package org.dockbox.hartshorn.test.annotations;
+/*
+ * Copyright 2019-2026 the original author or authors.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * https://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 
-import org.dockbox.hartshorn.launchpad.environment.ClasspathResourceLocator;
-import org.dockbox.hartshorn.launchpad.resources.Resources;
-import org.dockbox.hartshorn.test.resources.TestResourcesTestResourceLocator;
+package org.dockbox.hartshorn.test.annotations;
 
 import java.lang.annotation.ElementType;
 import java.lang.annotation.Inherited;
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
+import org.dockbox.hartshorn.launchpad.environment.ClasspathResourceLocator;
+import org.dockbox.hartshorn.launchpad.resources.Resources;
+import org.dockbox.hartshorn.test.resources.TestResourcesTestResourceLocator;
 
 /**
  * Specifies the test resources to be included for the annotated test class or method. Note that
@@ -21,7 +36,7 @@ import java.lang.annotation.Target;
  * @author Guus Lieben
  */
 @Inherited
-@Target({ ElementType.TYPE, ElementType.METHOD })
+@Target({ElementType.TYPE, ElementType.METHOD})
 @Retention(RetentionPolicy.RUNTIME)
 @TestResourceStrategy(TestResourcesTestResourceLocator.class)
 public @interface TestResources {

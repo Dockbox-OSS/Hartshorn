@@ -16,6 +16,14 @@
 
 package org.dockbox.hartshorn.test;
 
+import java.lang.annotation.Annotation;
+import java.lang.reflect.AnnotatedElement;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
 import org.dockbox.hartshorn.inject.ImmutableInjectorConfiguration;
 import org.dockbox.hartshorn.inject.ObjectFactory;
 import org.dockbox.hartshorn.inject.ReflectionObjectFactory;
@@ -32,15 +40,6 @@ import org.dockbox.hartshorn.test.annotations.TestComponents;
 import org.dockbox.hartshorn.test.annotations.TestResourceStrategy;
 import org.dockbox.hartshorn.test.junit.HartshornIntegrationTest;
 import org.dockbox.hartshorn.util.configure.Customizer;
-
-import java.lang.annotation.Annotation;
-import java.lang.reflect.AnnotatedElement;
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Set;
-import java.util.stream.Collectors;
 
 /**
  * Customizer for the {@link StandardApplicationContextFactory} that configures the application
@@ -147,16 +146,13 @@ public record IntegrationTestApplicationFactoryCustomizer(
                 .flatMap(strategy -> Arrays.stream(strategy.value()))
                 .map(OBJECT_FACTORY::create)
                 .flatMap(locator -> this.testComponentSources.stream()
-                        .flatMap(source -> locator.locateTestResources(source).stream())
-                )
+                        .flatMap(source -> locator.locateTestResources(source).stream()))
                 .collect(Collectors.toUnmodifiableSet());
 
         // If nothing was provided, everything is excluded by default to prevent
         // false-positive inclusion.
         environment.classpathResourceLocator(env -> new FilteredClasspathResourceLocator(
-                includedResources,
-                new ClassLoaderClasspathResourceLocator(env.input())
-        ));
+                includedResources, new ClassLoaderClasspathResourceLocator(env.input())));
     }
 
     private static void registerStandaloneComponents(
