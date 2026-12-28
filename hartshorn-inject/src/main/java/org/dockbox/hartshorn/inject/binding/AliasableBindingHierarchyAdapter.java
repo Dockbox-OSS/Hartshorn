@@ -19,6 +19,7 @@ package org.dockbox.hartshorn.inject.binding;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
+import java.util.NavigableMap;
 import java.util.Set;
 import java.util.SortedSet;
 import java.util.concurrent.ConcurrentHashMap;
@@ -58,23 +59,13 @@ public class AliasableBindingHierarchyAdapter<C> implements AliasableBindingHier
     }
 
     @Override
-    public List<InstantiationStrategy<C>> providers() {
-        return this.delegate.providers();
+    public List<InstantiationStrategy<C>> strategies() {
+        return this.delegate.strategies();
     }
 
     @Override
     public AliasableBindingHierarchy<C> add(InstantiationStrategy<C> strategy) {
         return this.currentOrNextAdapter(this.delegate.add(strategy));
-    }
-
-    @Override
-    public AliasableBindingHierarchy<C> add(int priority, InstantiationStrategy<C> strategy) {
-        return this.currentOrNextAdapter(this.delegate.add(priority, strategy));
-    }
-
-    @Override
-    public AliasableBindingHierarchy<C> addNext(InstantiationStrategy<C> strategy) {
-        return this.currentOrNextAdapter(this.delegate.addNext(strategy));
     }
 
     @Override
@@ -108,6 +99,11 @@ public class AliasableBindingHierarchyAdapter<C> implements AliasableBindingHier
     @Override
     public SortedSet<Integer> priorities() {
         return this.delegate.priorities();
+    }
+
+    @Override
+    public NavigableMap<Integer, InstantiationStrategy<C>> priorityProviders() {
+        return this.delegate.priorityProviders();
     }
 
     @Override

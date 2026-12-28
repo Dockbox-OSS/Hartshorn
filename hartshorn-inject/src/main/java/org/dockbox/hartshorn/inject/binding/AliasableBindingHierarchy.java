@@ -52,11 +52,5 @@ public interface AliasableBindingHierarchy<C> extends BindingHierarchy<C> {
     AliasableBindingHierarchy<C> add(InstantiationStrategy<C> strategy);
 
     @Override
-    AliasableBindingHierarchy<C> add(int priority, InstantiationStrategy<C> strategy);
-
-    @Override
-    AliasableBindingHierarchy<C> addNext(InstantiationStrategy<C> strategy);
-
-    @Override
     AliasableBindingHierarchy<C> merge(BindingHierarchy<C> hierarchy);
 }

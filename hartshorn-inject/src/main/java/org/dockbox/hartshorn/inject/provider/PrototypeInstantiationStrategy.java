@@ -18,6 +18,7 @@ package org.dockbox.hartshorn.inject.provider;
 
 import org.dockbox.hartshorn.inject.ComponentRequestContext;
 import org.dockbox.hartshorn.inject.InjectionCapableApplication;
+import org.dockbox.hartshorn.inject.annotations.Priority;
 import org.dockbox.hartshorn.inject.scope.Scope;
 import org.dockbox.hartshorn.util.ApplicationException;
 import org.dockbox.hartshorn.util.Tristate;
@@ -32,7 +33,6 @@ import org.dockbox.hartshorn.util.option.Option;
  *
  * @author Guus Lieben
  */
-@FunctionalInterface
 public interface PrototypeInstantiationStrategy<T> extends NonTypeAwareInstantiationStrategy<T> {
 
     @Override
@@ -72,6 +72,16 @@ public interface PrototypeInstantiationStrategy<T> extends NonTypeAwareInstantia
      * @return an empty prototype instantiation strategy
      */
     static <T> PrototypeInstantiationStrategy<T> empty() {
-        return (context, scope) -> null;
+        return new PrototypeInstantiationStrategy<>() {
+            @Override
+            public T get(ComponentRequestContext context, Scope scope) {
+                return null;
+            }
+
+            @Override
+            public int priority() {
+                return Priority.DEFAULT_PRIORITY;
+            }
+        };
     }
 }

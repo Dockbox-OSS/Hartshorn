@@ -19,6 +19,7 @@ package org.dockbox.hartshorn.inject.binding;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map.Entry;
+import java.util.NavigableMap;
 import java.util.Set;
 import java.util.SortedSet;
 import java.util.function.Consumer;
@@ -61,8 +62,8 @@ public class SubscribableBindingHierarchy<C>
     }
 
     @Override
-    public List<InstantiationStrategy<C>> providers() {
-        return this.real().providers();
+    public List<InstantiationStrategy<C>> strategies() {
+        return this.real().strategies();
     }
 
     @Override
@@ -78,18 +79,6 @@ public class SubscribableBindingHierarchy<C>
     @Override
     public AliasableBindingHierarchy<C> add(InstantiationStrategy<C> strategy) {
         this.real = this.real().add(strategy);
-        return this.hierarchyUpdated();
-    }
-
-    @Override
-    public AliasableBindingHierarchy<C> add(int priority, InstantiationStrategy<C> strategy) {
-        this.real = this.real().add(priority, strategy);
-        return this.hierarchyUpdated();
-    }
-
-    @Override
-    public AliasableBindingHierarchy<C> addNext(InstantiationStrategy<C> strategy) {
-        this.real = this.real().addNext(strategy);
         return this.hierarchyUpdated();
     }
 
@@ -117,6 +106,11 @@ public class SubscribableBindingHierarchy<C>
     @Override
     public SortedSet<Integer> priorities() {
         return this.real().priorities();
+    }
+
+    @Override
+    public NavigableMap<Integer, InstantiationStrategy<C>> priorityProviders() {
+        return this.real().priorityProviders();
     }
 
     @Override

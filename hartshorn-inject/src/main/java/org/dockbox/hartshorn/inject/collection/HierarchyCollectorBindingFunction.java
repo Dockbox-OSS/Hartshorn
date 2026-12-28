@@ -68,7 +68,7 @@ public class HierarchyCollectorBindingFunction<T> implements CollectorBindingFun
 
     @Override
     public Binder supplier(CheckedSupplier<T> supplier) {
-        return this.provider(new SupplierInstantiationStrategy<>(supplier));
+        return this.provider(new SupplierInstantiationStrategy<>(supplier, this.priority));
     }
 
     @Override
@@ -78,7 +78,7 @@ public class HierarchyCollectorBindingFunction<T> implements CollectorBindingFun
 
     @Override
     public Binder singleton(T instance) {
-        return this.provider(new SingletonInstantiationStrategy<>(instance));
+        return this.provider(new SingletonInstantiationStrategy<>(instance, this.priority));
     }
 
     @Override
@@ -90,12 +90,14 @@ public class HierarchyCollectorBindingFunction<T> implements CollectorBindingFun
 
     @Override
     public Binder lazySingleton(CheckedFunction<Scope, T> supplier) {
-        return this.provider(new LazySingletonInstantiationStrategy<>(scope -> {
-            T instance = supplier.apply(scope);
-            if (instance == null) {
-                throw new IllegalModificationException("Cannot bind null instance");
-            }
-            return instance;
-        }));
+        return this.provider(new LazySingletonInstantiationStrategy<>(
+                scope -> {
+                    T instance = supplier.apply(scope);
+                    if (instance == null) {
+                        throw new IllegalModificationException("Cannot bind null instance");
+                    }
+                    return instance;
+                },
+                this.priority));
     }
 }

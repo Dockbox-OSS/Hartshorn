@@ -22,6 +22,8 @@ import org.dockbox.hartshorn.inject.ComponentKey;
 import org.dockbox.hartshorn.inject.annotations.Inject;
 import org.dockbox.hartshorn.inject.binding.Binder;
 import org.dockbox.hartshorn.inject.provider.ComponentProvider;
+import org.dockbox.hartshorn.inject.provider.selection.ExactPriorityProviderSelectionStrategy;
+import org.dockbox.hartshorn.inject.provider.selection.MaximumPriorityProviderSelectionStrategy;
 import org.dockbox.hartshorn.inject.provider.singleton.SingletonCache;
 import org.dockbox.hartshorn.test.junit.HartshornIntegrationTest;
 import org.junit.jupiter.api.DisplayName;
@@ -82,5 +84,24 @@ class SingletonCacheTests {
 
         // Then
         assertThat(this.cache.contains(key)).isTrue();
+    }
+
+    @Test
+    void singletonsOfSameTypeDifferentPrioritiesCanBeResolved() {
+        this.binder.bind(String.class).priority(10).singleton("Hello, World!");
+        this.binder.bind(String.class).priority(5).singleton("Hello, Universe!");
+
+        // Highest priority by default
+        assertThat(this.componentProvider.get(String.class)).isEqualTo("Hello, World!");
+
+        ComponentKey<String> key = ComponentKey.builder(String.class)
+                .selectionStrategy(new MaximumPriorityProviderSelectionStrategy(10)) // exclusive
+                .build();
+        assertThat(this.componentProvider.get(key)).isEqualTo("Hello, Universe!");
+
+        key = key.mutable()
+                .selectionStrategy(new ExactPriorityProviderSelectionStrategy(7))
+                .build();
+        assertThat(this.componentProvider.get(key)).isNullOrEmpty();
     }
 }

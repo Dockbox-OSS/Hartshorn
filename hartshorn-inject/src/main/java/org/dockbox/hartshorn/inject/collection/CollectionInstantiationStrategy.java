@@ -57,6 +57,11 @@ import org.dockbox.hartshorn.util.types.TypeUtils;
 public class CollectionInstantiationStrategy<T> implements NonTypeAwareInstantiationStrategy<ComponentCollection<T>> {
 
     private final Set<InstantiationStrategy<T>> strategies = ConcurrentHashMap.newKeySet();
+    private final int priority;
+
+    public CollectionInstantiationStrategy(int priority) {
+        this.priority = priority;
+    }
 
     /**
      * Returns a copy of the providers that are currently part of this collection.
@@ -139,6 +144,11 @@ public class CollectionInstantiationStrategy<T> implements NonTypeAwareInstantia
     @Override
     public Tristate defaultLazy() {
         return Tristate.TRUE;
+    }
+
+    @Override
+    public int priority() {
+        return this.priority;
     }
 
     @Override

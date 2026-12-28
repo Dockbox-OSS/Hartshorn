@@ -57,12 +57,7 @@ public abstract class AbstractBindingHierarchy<T> implements BindingHierarchy<T>
         this.key = key;
     }
 
-    /**
-     * Returns the map of providers, where the key is the priority, and the value is the provider.
-     * The map is sorted in descending order, meaning the highest priority is the first entry.
-     *
-     * @return the map of providers
-     */
+    @Override
     public NavigableMap<Integer, InstantiationStrategy<T>> priorityProviders() {
         return this.providers;
     }
@@ -73,17 +68,13 @@ public abstract class AbstractBindingHierarchy<T> implements BindingHierarchy<T>
     }
 
     @Override
-    public List<InstantiationStrategy<T>> providers() {
+    public List<InstantiationStrategy<T>> strategies() {
         return List.copyOf(this.priorityProviders().values());
     }
 
     @Override
     public BindingHierarchy<T> add(InstantiationStrategy<T> strategy) {
-        return this.add(Priority.DEFAULT_PRIORITY, strategy);
-    }
-
-    @Override
-    public BindingHierarchy<T> add(int priority, InstantiationStrategy<T> strategy) {
+        int priority = strategy.priority();
         // Default providers may be overwritten without further warnings
         if (this.priorityProviders().containsKey(priority) && priority != Priority.DEFAULT_PRIORITY) {
             LOG.warn(
@@ -100,24 +91,15 @@ public abstract class AbstractBindingHierarchy<T> implements BindingHierarchy<T>
     }
 
     @Override
-    public BindingHierarchy<T> addNext(InstantiationStrategy<T> strategy) {
-        int next = Priority.DEFAULT_PRIORITY;
-        if (!this.priorityProviders().isEmpty()) {
-            next = this.priorityProviders().lastKey() + 1;
-        }
-        return this.add(next, strategy);
-    }
-
-    @Override
     public BindingHierarchy<T> merge(BindingHierarchy<T> hierarchy) {
         BindingHierarchy<T> merged = new NativePrunableBindingHierarchy<>(this.key());
         // Low priority, other
-        for (Entry<Integer, InstantiationStrategy<T>> entry : hierarchy) {
-            merged.add(entry.getKey(), entry.getValue());
+        for (InstantiationStrategy<T> strategy : hierarchy.strategies()) {
+            merged.add(strategy);
         }
         // High priority, self
-        for (Entry<Integer, InstantiationStrategy<T>> entry : this) {
-            merged.add(entry.getKey(), entry.getValue());
+        for (InstantiationStrategy<T> strategy : this.strategies()) {
+            merged.add(strategy);
         }
         return merged;
     }

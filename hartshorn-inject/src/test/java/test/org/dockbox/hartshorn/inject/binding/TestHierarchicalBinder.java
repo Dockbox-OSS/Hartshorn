@@ -25,7 +25,7 @@ import org.dockbox.hartshorn.inject.SimpleComponentKeyMatcher;
 import org.dockbox.hartshorn.inject.binding.DefaultBindingAliasNormalizer;
 import org.dockbox.hartshorn.inject.binding.HierarchyCache;
 import org.dockbox.hartshorn.inject.binding.SimpleHierarchicalBinder;
-import org.dockbox.hartshorn.inject.provider.singleton.ConcurrentHashSingletonCache;
+import org.dockbox.hartshorn.inject.provider.singleton.ConcurrentSingletonCache;
 import org.dockbox.hartshorn.inject.scope.Scope;
 import org.dockbox.hartshorn.inject.scope.ScopeAdapter;
 import org.dockbox.hartshorn.inject.scope.ScopeModuleContext;
@@ -43,7 +43,7 @@ public class TestHierarchicalBinder extends SimpleHierarchicalBinder {
         InjectorConfiguration configuration =
                 ImmutableInjectorConfiguration.create(Customizer.useDefaults()).initialize(propertyRegistry);
         ComponentKeyMatcher componentKeyMatcher = SimpleComponentKeyMatcher.create(configuration);
-        super(null, new DefaultBindingAliasNormalizer(), new ConcurrentHashSingletonCache(componentKeyMatcher));
+        super(null, new DefaultBindingAliasNormalizer(), new ConcurrentSingletonCache(componentKeyMatcher));
     }
 
     @Override

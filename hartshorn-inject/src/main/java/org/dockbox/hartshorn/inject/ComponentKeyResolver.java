@@ -40,7 +40,7 @@ public interface ComponentKeyResolver {
      *
      * @return the key of the given view
      */
-    default ComponentKey<?> resolve(AnnotatedGenericTypeView<?> view) {
+    default <T> ComponentKey<T> resolve(AnnotatedGenericTypeView<T> view) {
         return this.resolve(view, null);
     }
 
@@ -53,5 +53,5 @@ public interface ComponentKeyResolver {
      *
      * @return the key of the given view
      */
-    ComponentKey<?> resolve(AnnotatedGenericTypeView<?> view, Scope scope);
+    <T> ComponentKey<T> resolve(AnnotatedGenericTypeView<T> view, Scope scope);
 }

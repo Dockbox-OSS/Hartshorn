@@ -43,7 +43,7 @@ import org.dockbox.hartshorn.inject.processing.HierarchicalBinderProcessorRegist
 import org.dockbox.hartshorn.inject.processing.MultiMapComponentProcessorRegistry;
 import org.dockbox.hartshorn.inject.processing.construction.AnnotatedMethodComponentPostConstructor;
 import org.dockbox.hartshorn.inject.processing.construction.ComponentPostConstructor;
-import org.dockbox.hartshorn.inject.provider.singleton.ConcurrentHashSingletonCache;
+import org.dockbox.hartshorn.inject.provider.singleton.ConcurrentSingletonCache;
 import org.dockbox.hartshorn.inject.provider.strategy.ManagedComponentProviderStrategy;
 import org.dockbox.hartshorn.inject.scope.Scope;
 import org.dockbox.hartshorn.inject.scope.ScopeAdapter;
@@ -113,7 +113,7 @@ public class HierarchicalComponentProviderOrchestrator extends DefaultFallbackCo
                 this.postConstructor,
                 this.bindingAliasNormalizer,
                 this.application,
-                new ConcurrentHashSingletonCache(SimpleComponentKeyMatcher.create(
+                new ConcurrentSingletonCache(SimpleComponentKeyMatcher.create(
                         this.application.environment().configuration())),
                 scope,
                 strategies -> {

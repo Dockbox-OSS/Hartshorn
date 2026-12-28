@@ -121,6 +121,7 @@ public class ComponentObjectContainer<T> extends AbstractObjectContainer<T> {
         }
         ComponentObjectContainer<T> container = ofLifecycleType(instance, this.lifecycleType);
         container.processed(this.processed);
+        container.priority(this.priority());
         return container;
     }
 }

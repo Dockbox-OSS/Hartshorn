@@ -57,10 +57,10 @@ public class InstantiationStrategySelectionStrategyTests {
 
     private BindingHierarchy<?> createHierarchy() {
         BindingHierarchy<String> hierarchy = createEmptyHierarchy();
-        hierarchy.add(Priority.DEFAULT_PRIORITY, new SingletonInstantiationStrategy<>(PRIORITY_DEFAULT_VALUE));
-        hierarchy.add(0, new SingletonInstantiationStrategy<>(PRIORITY_ZERO_VALUE));
-        hierarchy.add(1, new SingletonInstantiationStrategy<>(PRIORITY_ONE_VALUE));
-        hierarchy.add(2, new SingletonInstantiationStrategy<>(PRIORITY_TWO_VALUE));
+        hierarchy.add(new SingletonInstantiationStrategy<>(PRIORITY_DEFAULT_VALUE, Priority.DEFAULT_PRIORITY));
+        hierarchy.add(new SingletonInstantiationStrategy<>(PRIORITY_ZERO_VALUE, 0));
+        hierarchy.add(new SingletonInstantiationStrategy<>(PRIORITY_ONE_VALUE, 1));
+        hierarchy.add(new SingletonInstantiationStrategy<>(PRIORITY_TWO_VALUE, 2));
         return hierarchy;
     }
 
@@ -75,7 +75,7 @@ public class InstantiationStrategySelectionStrategyTests {
     void strategySelectsNullIfEmpty() {
         BindingHierarchy<String> hierarchy = createEmptyHierarchy();
         ProviderSelectionStrategy strategy = new MaximumPriorityProviderSelectionStrategy(0);
-        InstantiationStrategy<?> provider = strategy.selectProvider(hierarchy);
+        InstantiationStrategy<?> provider = strategy.select(hierarchy.priorityProviders());
         assertThat(provider).isNull();
     }
 
@@ -125,7 +125,7 @@ public class InstantiationStrategySelectionStrategyTests {
             throws ApplicationException {
         BindingHierarchy<?> hierarchy = this.createHierarchy();
 
-        InstantiationStrategy<?> provider = strategy.selectProvider(hierarchy);
+        InstantiationStrategy<?> provider = strategy.select(hierarchy.priorityProviders());
         if (expected == null) {
             assertThat(provider).isNull();
         } else {

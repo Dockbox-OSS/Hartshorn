@@ -20,6 +20,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import org.dockbox.hartshorn.inject.ComponentKey;
+import org.dockbox.hartshorn.inject.ComponentRequestContext;
 import org.dockbox.hartshorn.inject.InjectionCapableApplication;
 import org.dockbox.hartshorn.inject.annotations.CompositeMember;
 import org.dockbox.hartshorn.inject.annotations.Priority;
@@ -39,6 +40,7 @@ import org.dockbox.hartshorn.inject.introspect.ComponentExecutableInvocationAdap
 import org.dockbox.hartshorn.inject.introspect.InjectorExecutableInvocationAdapter;
 import org.dockbox.hartshorn.inject.provider.PrototypeInstantiationStrategy;
 import org.dockbox.hartshorn.inject.scope.DirectScopeKey;
+import org.dockbox.hartshorn.inject.scope.Scope;
 import org.dockbox.hartshorn.inject.scope.ScopeKey;
 import org.dockbox.hartshorn.util.configure.ContextualInitializer;
 import org.dockbox.hartshorn.util.configure.Customizer;
@@ -97,13 +99,17 @@ public class BindingMethodDependencyContextResolver implements DependencyContext
         ComponentKey<T> componentKey = TypeUtils.unchecked(
                 this.application.environment().componentKeyResolver().resolve(declaration), ComponentKey.class);
         Set<ComponentKey<?>> dependencies = this.declarationDependencyResolver.dependencies(context);
-        PrototypeInstantiationStrategy<T> supplier = this.getPrototypeInstantiationStrategy(declaration, application);
+
+        int priority = this.resolvePriority(declaration);
+
+        PrototypeInstantiationStrategy<T> supplier =
+                new BindingPrototypeInstantiationStrategyAdapter<>(application, declaration, priority);
 
         return AliasableConfigurableDependencyContext.builder(componentKey)
                 .aliasTypes(this.resolveAliasTypes(declaration, componentKey.type()))
                 .dependencies(DependencyMap.create().immediate(dependencies))
                 .scope(this.resolveComponentScope(declaration))
-                .priority(this.resolvePriority(declaration))
+                .priority(priority)
                 .memberType(this.resolveMemberType(declaration))
                 .view(declaration)
                 .supplier(supplier)
@@ -111,29 +117,6 @@ public class BindingMethodDependencyContextResolver implements DependencyContext
                 .lifecycleType(bindingDecorator.lifecycle())
                 .processAfterInitialization(bindingDecorator.processAfterInitialization())
                 .build();
-    }
-
-    private <P, T> PrototypeInstantiationStrategy<T> getPrototypeInstantiationStrategy(
-            MethodView<P, T> declaration, InjectionCapableApplication application) {
-        return (requestContext, scope) -> {
-            try {
-                ComponentExecutableInvocationAdapter contextAdapter = new InjectorExecutableInvocationAdapter(
-                                application)
-                        .scope(scope)
-                        .requestContext(requestContext);
-                P instance = this.application
-                        .defaultProvider()
-                        .get(
-                                ComponentKey.builder(declaration.declaredBy())
-                                        .scope(scope)
-                                        .build(),
-                                requestContext);
-                return contextAdapter.invoke(declaration, instance).orNull();
-            } catch (Throwable throwable) {
-                throw new ComponentInitializationException(
-                        "Failed to obtain instance for " + declaration.qualifiedName(), throwable);
-            }
-        };
     }
 
     private int resolvePriority(AnnotatedElementView view) {
@@ -234,5 +217,45 @@ public class BindingMethodDependencyContextResolver implements DependencyContext
             return this;
         }
         // checkstyle:on LineLength
+    }
+
+    private class BindingPrototypeInstantiationStrategyAdapter<P, T> implements PrototypeInstantiationStrategy<T> {
+        private final InjectionCapableApplication application;
+        private final MethodView<P, T> declaration;
+        private final int priority;
+
+        public BindingPrototypeInstantiationStrategyAdapter(
+                InjectionCapableApplication application, MethodView<P, T> declaration, int priority) {
+            this.application = application;
+            this.declaration = declaration;
+            this.priority = priority;
+        }
+
+        @Override
+        public T get(ComponentRequestContext context, Scope scope) {
+            try {
+                ComponentExecutableInvocationAdapter contextAdapter = new InjectorExecutableInvocationAdapter(
+                                application)
+                        .scope(scope)
+                        .requestContext(context);
+                P instance = BindingMethodDependencyContextResolver.this
+                        .application
+                        .defaultProvider()
+                        .get(
+                                ComponentKey.builder(declaration.declaredBy())
+                                        .scope(scope)
+                                        .build(),
+                                context);
+                return contextAdapter.invoke(declaration, instance).orNull();
+            } catch (Throwable throwable) {
+                throw new ComponentInitializationException(
+                        "Failed to obtain instance for " + declaration.qualifiedName(), throwable);
+            }
+        }
+
+        @Override
+        public int priority() {
+            return priority;
+        }
     }
 }

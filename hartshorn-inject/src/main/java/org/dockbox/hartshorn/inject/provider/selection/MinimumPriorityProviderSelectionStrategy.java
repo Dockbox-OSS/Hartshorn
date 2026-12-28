@@ -16,9 +16,9 @@
 
 package org.dockbox.hartshorn.inject.provider.selection;
 
-import java.util.SortedSet;
+import java.util.NavigableMap;
+import java.util.NavigableSet;
 import org.dockbox.hartshorn.inject.binding.BindingHierarchy;
-import org.dockbox.hartshorn.inject.provider.InstantiationStrategy;
 
 /**
  * A {@link ProviderSelectionStrategy} which selects the first provider with a priority equal to- or
@@ -37,13 +37,13 @@ public record MinimumPriorityProviderSelectionStrategy(long minimumPriorityInclu
         implements ProviderSelectionStrategy {
 
     @Override
-    public <T> InstantiationStrategy<T> selectProvider(BindingHierarchy<T> hierarchy) {
+    public <T> T select(NavigableMap<Integer, T> hierarchy) {
         // In ascending order, so can iterate until the first provider with a priority equal to- or
         // higher than the minimum
-        SortedSet<Integer> priorities = hierarchy.priorities();
-        for (Integer priority : priorities) {
+        NavigableSet<Integer> priorities = hierarchy.navigableKeySet();
+        for (Integer priority : priorities.descendingSet()) {
             if (priority >= this.minimumPriorityInclusive) {
-                return hierarchy.providers().get(priority);
+                return hierarchy.get(priority);
             }
         }
         return null;

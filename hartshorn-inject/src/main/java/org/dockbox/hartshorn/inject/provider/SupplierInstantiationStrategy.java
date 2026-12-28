@@ -40,7 +40,7 @@ import org.dockbox.hartshorn.util.option.Option;
  *
  * @author Guus Lieben
  */
-public record SupplierInstantiationStrategy<C>(CheckedSupplier<C> supplier)
+public record SupplierInstantiationStrategy<C>(CheckedSupplier<C> supplier, int priority)
         implements NonTypeAwareInstantiationStrategy<C> {
 
     @Override

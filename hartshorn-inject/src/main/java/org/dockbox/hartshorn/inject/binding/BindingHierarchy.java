@@ -18,6 +18,7 @@ package org.dockbox.hartshorn.inject.binding;
 
 import java.util.List;
 import java.util.Map.Entry;
+import java.util.NavigableMap;
 import java.util.SortedSet;
 import org.dockbox.hartshorn.inject.ComponentKey;
 import org.dockbox.hartshorn.inject.provider.InstantiationStrategy;
@@ -51,7 +52,7 @@ public interface BindingHierarchy<C> extends Iterable<Entry<Integer, Instantiati
      *
      * @return All providers.
      */
-    List<InstantiationStrategy<C>> providers();
+    List<InstantiationStrategy<C>> strategies();
 
     /**
      * Adds the given {@link InstantiationStrategy} with priority {@code -1}. If another provider
@@ -62,28 +63,6 @@ public interface BindingHierarchy<C> extends Iterable<Entry<Integer, Instantiati
      * @return Itself, for chaining.
      */
     BindingHierarchy<C> add(InstantiationStrategy<C> strategy);
-
-    /**
-     * Adds the given {@link InstantiationStrategy} with the given {@code priority}. If another
-     * provider already exists with this priority, it will be overwritten.
-     *
-     * @param priority The priority of the provider.
-     * @param strategy The provider to add.
-     *
-     * @return Itself, for chaining.
-     */
-    BindingHierarchy<C> add(int priority, InstantiationStrategy<C> strategy);
-
-    /**
-     * Adds the given {@link InstantiationStrategy} to the end of the hierarchy, using the current
-     * highest priority, plus one. For example if the hierarchy contains providers with priorities
-     * 1, 2, and 3, this will result in the added provider having priority 4.
-     *
-     * @param strategy The provider to add.
-     *
-     * @return Itself, for chaining.
-     */
-    BindingHierarchy<C> addNext(InstantiationStrategy<C> strategy);
 
     /**
      * Merges the given {@link BindingHierarchy} into the current hierarchy. If both hierarchies
@@ -127,6 +106,14 @@ public interface BindingHierarchy<C> extends Iterable<Entry<Integer, Instantiati
      * @return All priorities.
      */
     SortedSet<Integer> priorities();
+
+    /**
+     * Returns the map of providers, where the key is the priority, and the value is the provider.
+     * The map is sorted in descending order, meaning the highest priority is the first entry.
+     *
+     * @return the map of providers
+     */
+    NavigableMap<Integer, InstantiationStrategy<C>> priorityProviders();
 
     /**
      * Gets the {@link ComponentKey} of the current hierarchy, containing a {@link Class} of type

@@ -71,9 +71,9 @@ import org.dockbox.hartshorn.util.option.Option;
 public class StandardAnnotationComponentKeyResolver implements ComponentKeyResolver {
 
     @Override
-    public ComponentKey<?> resolve(AnnotatedGenericTypeView<?> view, Scope scope) {
-        TypeView<?> type = view.genericType();
-        ComponentKey.Builder<?> builder = ComponentKey.builder(type).scope(scope);
+    public <T> ComponentKey<T> resolve(AnnotatedGenericTypeView<T> view, Scope scope) {
+        TypeView<T> type = view.genericType();
+        ComponentKey.Builder<T> builder = ComponentKey.builder(type).scope(scope);
 
         ElementAnnotationsIntrospector annotations = view.annotations();
         this.configureQualifiers(builder, annotations);
@@ -96,11 +96,11 @@ public class StandardAnnotationComponentKeyResolver implements ComponentKeyResol
      *
      * @return the post configured key
      */
-    protected ComponentKey<?> postConfigureKey(ComponentKey.Builder<?> builder, AnnotatedGenericTypeView<?> view) {
-        TypeView<?> type = view.genericType();
+    protected <T> ComponentKey<T> postConfigureKey(ComponentKey.Builder<T> builder, AnnotatedGenericTypeView<T> view) {
+        TypeView<T> type = view.genericType();
         if (type.isChildOf(Collection.class)) {
             TypeView<?> elementType = this.resolveCollectionElementType(type);
-            return builder.type(elementType).collector().build();
+            return (ComponentKey<T>) builder.type(elementType).collector().build();
         } else {
             return builder.build();
         }

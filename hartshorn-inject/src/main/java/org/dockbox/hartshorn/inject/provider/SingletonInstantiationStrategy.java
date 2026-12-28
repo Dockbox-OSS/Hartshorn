@@ -37,8 +37,10 @@ public class SingletonInstantiationStrategy<T> implements NonTypeAwareInstantiat
 
     private final ObjectContainer<T> container;
 
-    public SingletonInstantiationStrategy(T instance) {
-        this.container = ComponentObjectContainer.ofSingleton(instance);
+    public SingletonInstantiationStrategy(T instance, int priority) {
+        ComponentObjectContainer<T> singleton = ComponentObjectContainer.ofSingleton(instance);
+        singleton.priority(priority);
+        this.container = singleton;
     }
 
     @Override
@@ -55,6 +57,11 @@ public class SingletonInstantiationStrategy<T> implements NonTypeAwareInstantiat
     @Override
     public Tristate defaultLazy() {
         return Tristate.FALSE;
+    }
+
+    @Override
+    public int priority() {
+        return this.container.priority();
     }
 
     @Override

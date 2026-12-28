@@ -105,6 +105,11 @@ public final class CompositeInstantiationStrategy<T> implements InstantiationStr
     }
 
     @Override
+    public int priority() {
+        return this.strategy.priority();
+    }
+
+    @Override
     public String toString() {
         return ObjectDescriber.of(this)
                 .field("strategy", this.strategy)

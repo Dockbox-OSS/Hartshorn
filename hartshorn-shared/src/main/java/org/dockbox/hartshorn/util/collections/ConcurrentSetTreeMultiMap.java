@@ -61,7 +61,7 @@ public class ConcurrentSetTreeMultiMap<K extends Comparable<K>, V> extends Abstr
 
     @Override
     protected NavigableMap<K, Collection<V>> createEmptyMap() {
-        return new ConcurrentSkipListMap<>();
+        return new ConcurrentSkipListMap<>(this.comparator);
     }
 
     @Override

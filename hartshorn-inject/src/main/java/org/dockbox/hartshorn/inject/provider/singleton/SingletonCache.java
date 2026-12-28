@@ -1,5 +1,5 @@
 /*
- * Copyright 2019-2025 the original author or authors.
+ * Copyright 2019-2026 the original author or authors.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -17,6 +17,7 @@
 package org.dockbox.hartshorn.inject.provider.singleton;
 
 import org.dockbox.hartshorn.inject.ComponentKey;
+import org.dockbox.hartshorn.inject.provider.ObjectContainer;
 import org.dockbox.hartshorn.util.IllegalModificationException;
 import org.dockbox.hartshorn.util.option.Option;
 
@@ -36,32 +37,34 @@ public interface SingletonCache {
      * cannot be replaced in the cache.
      *
      * @param key The key to lock.
+     * @param priority The priority of the lock.
      */
-    void lock(ComponentKey<?> key);
+    void lock(ComponentKey<?> key, int priority);
 
     /**
      * Stores the given instance in the cache, using the given key. If an instance is already stored
-     * for the given key, the implementation may decide whether to replace the existing instance, or
-     * to throw an exception.
+     * for the given key and priority, the implementation may decide whether to replace the existing
+     * instance, or to throw an exception.
      *
      * @param key The key to store the instance under.
+     * @param priority The priority of the instance.
      * @param instance The instance to store.
      * @param <T> The type of the instance.
      *
      * @throws IllegalModificationException If an instance is already stored for the given key.
      */
-    <T> void put(ComponentKey<T> key, T instance) throws IllegalModificationException;
+    <T> void put(ComponentKey<T> key, int priority, T instance) throws IllegalModificationException;
 
     /**
-     * Returns the instance stored in the cache for the given key. If no instance is stored for the
-     * given key, an empty {@link Option} is returned.
+     * Returns the most compatible instance stored in the cache for the given key. If no instance
+     * is stored for the given key, an empty {@link Option} is returned.
      *
      * @param key The key to retrieve the instance for.
      * @param <T> The type of the instance.
      *
      * @return The instance stored in the cache for the given key, or an empty {@link Option}
      */
-    <T> Option<T> get(ComponentKey<T> key);
+    <T> Option<ObjectContainer<T>> get(ComponentKey<T> key);
 
     /**
      * Returns {@code true} if an instance is stored in the cache for the given key.
