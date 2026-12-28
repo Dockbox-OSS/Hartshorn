@@ -158,10 +158,24 @@ public final class ComponentConstructorResolver {
             TypeView<? extends C> typeView = this.introspector.introspect(typeAwareInstantiationStrategy.type());
             return this.findConstructorInImplementation(typeView);
         }
-        throw new NoSuchProviderException(NoSuchProviderException.ProviderType.TYPE_AWARE, node.componentKey());
+        return Option.empty();
     }
 
-    private <C> Option<ConstructorView<? extends C>> findConstructorInImplementation(TypeView<? extends C> type)
+    /**
+     * Finds the optimal constructor for the given implementation type. The optimal constructor
+     * is the one with the highest number of injectable parameters. If multiple constructors with
+     * the same number of injectable parameters exist, the first one found will be returned.
+     *
+     * @param type the implementation type for which to find the optimal constructor
+     * @param <C> the component type
+     *
+     * @return an option containing the optimal constructor, or empty if no suitable constructor is
+     * found
+     *
+     * @throws MissingInjectConstructorException if no injectable constructor is found for the given
+     * type
+     */
+    public <C> Option<ConstructorView<? extends C>> findConstructorInImplementation(TypeView<? extends C> type)
             throws MissingInjectConstructorException {
         if (type.modifiers().isAbstract()) {
             return Option.empty();

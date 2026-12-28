@@ -156,7 +156,7 @@ public final class PrototypeConstructorInstantiationStrategy<C> implements TypeA
         if (this.optimalConstructor == null) {
             try {
                 this.optimalConstructor = ComponentConstructorResolver.create(application)
-                        .findConstructor(typeView)
+                        .findConstructorInImplementation(typeView)
                         .orNull();
             } catch (ApplicationException e) {
                 throw e;
