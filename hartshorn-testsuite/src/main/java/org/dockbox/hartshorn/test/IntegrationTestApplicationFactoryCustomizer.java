@@ -91,9 +91,17 @@ public record IntegrationTestApplicationFactoryCustomizer(
 
             environment.applicationFSProvider(new TemporaryFileSystemProvider());
             environment.applicationContext(SimpleApplicationContext.create(application -> {
-                application.defaultBindings(bindings -> {
-                    bindings.bind(ApplicationTestManager.class).lazySingleton(ApplicationTestManager.class);
-                });
+                application.defaultBindings(this::configureDefaultBindings);
+                application.componentProvider(HierarchicalComponentProviderOrchestrator.create(orchestrator -> {
+                    orchestrator.componentProviderStrategies(strategies -> {
+                        strategies
+                                .register(MockComponentProviderStrategy.class)
+                                .afterIfPresent(SingletonCacheComponentProviderStrategy.class)
+                                .beforeIfPresent(InstantiationStrategyComponentProviderStrategy.class)
+                                .beforeIfPresent(UnboundPrototypeComponentProviderStrategy.class)
+                                .add(new MockComponentProviderStrategy());
+                    });
+                }));
                 this.applicationCustomizer.customizeApplication(application);
             }));
 
@@ -121,6 +129,14 @@ public record IntegrationTestApplicationFactoryCustomizer(
         TypeFieldsIntrospector<?> fields = testType.fields();
 
         ComponentKeyResolver resolver = applicationContext.environment().componentKeyResolver();
+        for (FieldView<?, ?> field : fields.annotatedWith(MockComponent.class)) {
+            LifecycleType lifecycleType = field.annotations()
+                    .get(MockComponent.class)
+                    .map(MockComponent::value)
+                    .orElse(LifecycleType.SINGLETON);
+            this.configureMockComponent(
+                    resolver, field, applicationContext, MockComponentContext.MockType.MOCK, lifecycleType);
+        }
         for (FieldView<?, ?> field : fields.annotatedWith(SpyComponent.class)) {
             this.configureMockComponent(
                     resolver,
