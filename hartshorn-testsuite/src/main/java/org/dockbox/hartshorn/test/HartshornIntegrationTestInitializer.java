@@ -77,7 +77,7 @@ public class HartshornIntegrationTestInitializer {
         elements.add(testClass);
 
         TestApplicationCustomizer customizer = this.resolveCustomizer(elements);
-        ApplicationBuilder<?> applicationBuilder = this.prepareFactory(testClass, elements, customizer);
+        ApplicationBuilder<?> applicationBuilder = this.prepareFactory(testClass, testInstance, elements, customizer);
         ApplicationContext applicationContext = applicationBuilder.create();
 
         if (applicationContext == null) {
@@ -117,20 +117,22 @@ public class HartshornIntegrationTestInitializer {
 
     private ApplicationBuilder<?> prepareFactory(
             Class<?> testClass,
+            Object testInstance,
             List<AnnotatedElement> testComponentSources,
             TestApplicationCustomizer applicationCustomizer) {
-        Customizer<StandardApplicationBuilder.Configurer> builderCustomizer = Customizer.useDefaults();
-        builderCustomizer = builderCustomizer.compose(builder -> {
+        return StandardApplicationBuilder.create(builder -> {
             customizeBuilderWithTestSources(testClass, testComponentSources, builder);
 
             Customizer<StandardApplicationContextFactory.Configurer> customizer =
                     new IntegrationTestApplicationFactoryCustomizer(
-                            testClass, testComponentSources, applicationCustomizer);
-            builder.applicationContextFactory(StandardApplicationContextFactory.create(
-                    customizer.compose(applicationCustomizer::customizeFactory)));
-        });
+                            testClass, testInstance, testComponentSources, applicationCustomizer);
+            builder.applicationContextFactory(StandardApplicationContextFactory.create(factory -> {
+                customizer.configure(factory);
+                applicationCustomizer.customizeFactory(factory);
+            }));
 
-        return StandardApplicationBuilder.create(builderCustomizer.compose(applicationCustomizer::customizeBuilder));
+            applicationCustomizer.customizeBuilder(builder);
+        });
     }
 
     private void customizeBuilderWithTestSources(

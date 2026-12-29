@@ -24,9 +24,20 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
+import org.dockbox.hartshorn.inject.ComponentKey;
+import org.dockbox.hartshorn.inject.ComponentKeyResolver;
 import org.dockbox.hartshorn.inject.ImmutableInjectorConfiguration;
 import org.dockbox.hartshorn.inject.ObjectFactory;
 import org.dockbox.hartshorn.inject.ReflectionObjectFactory;
+import org.dockbox.hartshorn.inject.annotations.Priority;
+import org.dockbox.hartshorn.inject.binding.Binder;
+import org.dockbox.hartshorn.inject.provider.HierarchicalComponentProviderOrchestrator;
+import org.dockbox.hartshorn.inject.provider.LifecycleType;
+import org.dockbox.hartshorn.inject.provider.strategy.InstantiationStrategyComponentProviderStrategy;
+import org.dockbox.hartshorn.inject.provider.strategy.SingletonCacheComponentProviderStrategy;
+import org.dockbox.hartshorn.inject.provider.strategy.UnboundPrototypeComponentProviderStrategy;
+import org.dockbox.hartshorn.inject.targets.MethodsAndFieldsInjectionPointResolver;
+import org.dockbox.hartshorn.launchpad.ApplicationContext;
 import org.dockbox.hartshorn.launchpad.SimpleApplicationContext;
 import org.dockbox.hartshorn.launchpad.activation.ModuleActivator;
 import org.dockbox.hartshorn.launchpad.environment.ClassLoaderClasspathResourceLocator;
@@ -39,7 +50,17 @@ import org.dockbox.hartshorn.profiles.support.FromPropertyProfileNameResolver;
 import org.dockbox.hartshorn.test.annotations.TestComponents;
 import org.dockbox.hartshorn.test.annotations.TestResourceStrategy;
 import org.dockbox.hartshorn.test.junit.HartshornIntegrationTest;
+import org.dockbox.hartshorn.test.mocking.MockComponent;
+import org.dockbox.hartshorn.test.mocking.MockComponentContext;
+import org.dockbox.hartshorn.test.mocking.MockComponentProviderStrategy;
+import org.dockbox.hartshorn.test.mocking.SpyComponent;
+import org.dockbox.hartshorn.test.mocking.UseMocking;
+import org.dockbox.hartshorn.util.configure.ContextualInitializer;
 import org.dockbox.hartshorn.util.configure.Customizer;
+import org.dockbox.hartshorn.util.introspect.TypeFieldsIntrospector;
+import org.dockbox.hartshorn.util.introspect.view.FieldView;
+import org.dockbox.hartshorn.util.introspect.view.TypeView;
+import org.dockbox.hartshorn.util.types.TypeUtils;
 
 /**
  * Customizer for the {@link StandardApplicationContextFactory} that configures the application
@@ -51,6 +72,7 @@ import org.dockbox.hartshorn.util.configure.Customizer;
  */
 public record IntegrationTestApplicationFactoryCustomizer(
         Class<?> testClass,
+        Object testInstance,
         List<AnnotatedElement> testComponentSources,
         TestApplicationCustomizer applicationCustomizer)
         implements Customizer<StandardApplicationContextFactory.Configurer> {
@@ -59,7 +81,7 @@ public record IntegrationTestApplicationFactoryCustomizer(
 
     @Override
     public void configure(StandardApplicationContextFactory.Configurer constructor) {
-        Customizer<ConfigurableApplicationEnvironment.Configurer> environmentCustomizer = environment -> {
+        constructor.environment(ConfigurableApplicationEnvironment.create(environment -> {
             environment.injectorConfiguration(ImmutableInjectorConfiguration.create(injector -> {
                 injector.disableBanner();
                 injector.enableBatchMode();
@@ -83,9 +105,9 @@ public record IntegrationTestApplicationFactoryCustomizer(
                     }));
 
             registerTestResources(environment);
-        };
-        constructor.environment(ConfigurableApplicationEnvironment.create(
-                environmentCustomizer.compose(this.applicationCustomizer::customizeEnvironment)));
+
+            this.applicationCustomizer.customizeEnvironment(environment);
+        }));
 
         for (AnnotatedElement element : this.testComponentSources) {
             this.customizeWithComponentSource(constructor, element);
@@ -94,7 +116,41 @@ public record IntegrationTestApplicationFactoryCustomizer(
         this.customizeModuleActivators(constructor);
     }
 
+    private void configureDefaultBindings(ApplicationContext applicationContext, Binder binder) {
+        TypeView<?> testType = applicationContext.environment().introspector().introspect(this.testClass);
+        TypeFieldsIntrospector<?> fields = testType.fields();
+
+        ComponentKeyResolver resolver = applicationContext.environment().componentKeyResolver();
+        for (FieldView<?, ?> field : fields.annotatedWith(SpyComponent.class)) {
+            this.configureMockComponent(
+                    resolver,
+                    field,
+                    applicationContext,
+                    MockComponentContext.MockType.SPY,
+                    // Spies always wrap whichever container is created, whether it's a singleton or
+                    // prototype. So effectively the spy is a prototype.
+                    LifecycleType.PROTOTYPE);
+        }
+        binder.bind(ApplicationTestManager.class).lazySingleton(ApplicationTestManager.class);
+    }
+
+    private <T> void configureMockComponent(
+            ComponentKeyResolver resolver,
+            FieldView<?, T> field,
+            ApplicationContext applicationContext,
+            MockComponentContext.MockType mockType,
+            LifecycleType lifecycleType) {
+        ComponentKey<T> componentKey = resolver.resolve(field);
+        int priority =
+                field.annotations().get(Priority.class).map(Priority::value).orElse(Priority.DEFAULT_PRIORITY);
+        applicationContext.firstContext(MockComponentContext.CONTEXT_KEY).peek(context -> {
+            context.addMock(new MockComponentContext.ComponentDefinition<>(
+                    componentKey, priority, field, mockType, lifecycleType));
+        });
+    }
+
     private void customizeModuleActivators(StandardApplicationContextFactory.Configurer constructor) {
+        HartshornIntegrationTest testDecorator = this.testClass.getAnnotation(HartshornIntegrationTest.class);
         Class<?> next = this.testClass;
         Set<Annotation> moduleActivators = new HashSet<>();
         while (next != null) {
