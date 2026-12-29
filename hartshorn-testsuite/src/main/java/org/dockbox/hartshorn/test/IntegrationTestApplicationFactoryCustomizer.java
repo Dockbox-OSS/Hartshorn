@@ -105,6 +105,11 @@ public record IntegrationTestApplicationFactoryCustomizer(
                 this.applicationCustomizer.customizeApplication(application);
             }));
 
+            environment.injectionPointsResolver(ContextualInitializer.defer(
+                    () -> MethodsAndFieldsInjectionPointResolver.create(resolver -> {
+                        resolver.annotations(MockComponent.class, SpyComponent.class);
+                    })));
+
             environment.propertyRegistryFactory(EnvironmentProfilesPropertyRegistryFactory.create(
                     propertyRegistryFactory -> {
                         propertyRegistryFactory.profileNameResolver(new CompositeProfileNameResolver(
@@ -178,6 +183,9 @@ public record IntegrationTestApplicationFactoryCustomizer(
         }
         constructor.moduleActivators(activators -> {
             activators.addAll(moduleActivators);
+            if (testDecorator.enableMocking()) {
+                activators.add(TypeUtils.annotation(UseMocking.class));
+            }
         });
     }
 

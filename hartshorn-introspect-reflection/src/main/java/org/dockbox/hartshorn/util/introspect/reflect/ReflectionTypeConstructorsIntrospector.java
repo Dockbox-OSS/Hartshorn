@@ -75,7 +75,7 @@ public class ReflectionTypeConstructorsIntrospector<T> implements TypeConstructo
     @Override
     public List<ConstructorView<T>> all() {
         if (this.constructors == null) {
-            this.constructors = Arrays.stream(this.type.getConstructors())
+            this.constructors = Arrays.stream(this.type.getDeclaredConstructors())
                     .map(constructor -> (Constructor<T>) constructor)
                     .map(this.introspector::introspect)
                     .collect(Collectors.toList());
