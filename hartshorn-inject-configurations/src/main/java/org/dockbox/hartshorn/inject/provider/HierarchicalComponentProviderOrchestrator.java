@@ -44,7 +44,9 @@ import org.dockbox.hartshorn.inject.processing.MultiMapComponentProcessorRegistr
 import org.dockbox.hartshorn.inject.processing.construction.AnnotatedMethodComponentPostConstructor;
 import org.dockbox.hartshorn.inject.processing.construction.ComponentPostConstructor;
 import org.dockbox.hartshorn.inject.provider.singleton.ConcurrentSingletonCache;
+import org.dockbox.hartshorn.inject.provider.strategy.ComponentProviderStrategy;
 import org.dockbox.hartshorn.inject.provider.strategy.ManagedComponentProviderStrategy;
+import org.dockbox.hartshorn.inject.provider.strategy.SingletonCacheComponentProviderStrategy;
 import org.dockbox.hartshorn.inject.scope.Scope;
 import org.dockbox.hartshorn.inject.scope.ScopeAdapter;
 import org.dockbox.hartshorn.inject.scope.ScopeModuleContext;
@@ -52,6 +54,7 @@ import org.dockbox.hartshorn.util.collections.HashSetMultiMap;
 import org.dockbox.hartshorn.util.collections.MultiMap;
 import org.dockbox.hartshorn.util.configure.ContextualInitializer;
 import org.dockbox.hartshorn.util.configure.Customizer;
+import org.dockbox.hartshorn.util.configure.StreamableConfigurer;
 import org.jspecify.annotations.NonNull;
 
 /**
@@ -79,6 +82,7 @@ public class HierarchicalComponentProviderOrchestrator extends DefaultFallbackCo
     private final ComponentRegistry registry;
     private final ComponentPostConstructor postConstructor;
     private final BindingAliasNormalizer bindingAliasNormalizer;
+    private final Customizer<StreamableConfigurer<Scope, ComponentProviderStrategy>> componentProviderStrategies;
 
     private final ComponentProcessorRegistry componentProcessorRegistry;
     private final HierarchicalBinderProcessorRegistry binderProcessorRegistry;
@@ -87,11 +91,13 @@ public class HierarchicalComponentProviderOrchestrator extends DefaultFallbackCo
             InjectionCapableApplication application,
             ComponentRegistry registry,
             ComponentPostConstructor postConstructor,
-            BindingAliasNormalizer bindingAliasNormalizer) {
+            BindingAliasNormalizer bindingAliasNormalizer,
+            Customizer<StreamableConfigurer<Scope, ComponentProviderStrategy>> componentProviderStrategies) {
         this.registry = registry;
         this.application = application;
         this.postConstructor = postConstructor;
         this.bindingAliasNormalizer = bindingAliasNormalizer;
+        this.componentProviderStrategies = componentProviderStrategies;
 
         this.applicationScope = ScopeAdapter.of(this);
         this.componentProcessorRegistry = new MultiMapComponentProcessorRegistry();
@@ -116,9 +122,7 @@ public class HierarchicalComponentProviderOrchestrator extends DefaultFallbackCo
                 new ConcurrentSingletonCache(SimpleComponentKeyMatcher.create(
                         this.application.environment().configuration())),
                 scope,
-                strategies -> {
-                    strategies.insert(0, new ManagedComponentProviderStrategy());
-                });
+                this.componentProviderStrategies);
 
         if (scope != this.application) {
             ContextKey<ScopeModuleContext> scopeModuleContextKey =
@@ -260,7 +264,11 @@ public class HierarchicalComponentProviderOrchestrator extends DefaultFallbackCo
                     configurer.bindingAliasNormalizer.initialize(context.transform(application));
 
             return new HierarchicalComponentProviderOrchestrator(
-                    application, registry, postConstructor, bindingAliasNormalizer);
+                    application,
+                    registry,
+                    postConstructor,
+                    bindingAliasNormalizer,
+                    configurer.componentProviderStrategies);
         };
     }
 
@@ -284,6 +292,14 @@ public class HierarchicalComponentProviderOrchestrator extends DefaultFallbackCo
 
         private ContextualInitializer<InjectionCapableApplication, BindingAliasNormalizer> bindingAliasNormalizer =
                 ContextualInitializer.of(DefaultBindingAliasNormalizer::new);
+
+        private Customizer<StreamableConfigurer<Scope, ComponentProviderStrategy>> componentProviderStrategies =
+                strategies -> {
+                    strategies
+                            .register(ManagedComponentProviderStrategy.class)
+                            .beforeIfPresent(SingletonCacheComponentProviderStrategy.class)
+                            .add(new ManagedComponentProviderStrategy());
+                };
         // checkstyle:on LineLength
 
         /**
@@ -331,6 +347,19 @@ public class HierarchicalComponentProviderOrchestrator extends DefaultFallbackCo
         public Configurer bindingAliasNormalizer(
                 ContextualInitializer<InjectionCapableApplication, BindingAliasNormalizer> bindingAliasNormalizer) {
             this.bindingAliasNormalizer = bindingAliasNormalizer;
+            return this;
+        }
+
+        /**
+         * Customizes the component provider strategies to be used by the orchestrator. Note that
+         * the provider may add additional strategies on initialization.
+         *
+         * @param customizer the customizer for the component provider strategies
+         * @return this configurer
+         */
+        public Configurer componentProviderStrategies(
+                Customizer<StreamableConfigurer<Scope, ComponentProviderStrategy>> customizer) {
+            this.componentProviderStrategies = customizer.compose(this.componentProviderStrategies);
             return this;
         }
     }

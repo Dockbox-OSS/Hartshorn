@@ -196,21 +196,28 @@ public class HierarchyAwareComponentProvider extends StrategyChainComponentProvi
             InjectionCapableApplication application,
             SingletonCache singletonCache,
             Scope scope,
-            // checkstyle:off LineLength
-            Customizer<StreamableConfigurer<InjectionCapableApplication, ComponentProviderStrategy>> strategyCustomizer
-            // checkstyle:on LineLength
-            ) {
-        LazyStreamableConfigurer<InjectionCapableApplication, ComponentProviderStrategy> strategyConfigurer =
+            Customizer<StreamableConfigurer<Scope, ComponentProviderStrategy>> strategyCustomizer) {
+        LazyStreamableConfigurer<Scope, ComponentProviderStrategy> strategyConfigurer =
                 LazyStreamableConfigurer.of(configurer -> {
-                    configurer.add(new SingletonCacheComponentProviderStrategy());
-                    configurer.add(new ComponentProcessorComponentProviderStrategy());
-                    configurer.add(new InstantiationStrategyComponentProviderStrategy(scope));
-                    configurer.add(new UnboundPrototypeComponentProviderStrategy());
+                    configurer
+                            .register(SingletonCacheComponentProviderStrategy.class)
+                            .add(new SingletonCacheComponentProviderStrategy());
+                    configurer
+                            .register(ComponentProcessorComponentProviderStrategy.class)
+                            .after(SingletonCacheComponentProviderStrategy.class)
+                            .add(new ComponentProcessorComponentProviderStrategy());
+                    configurer
+                            .register(InstantiationStrategyComponentProviderStrategy.class)
+                            .after(ComponentProcessorComponentProviderStrategy.class)
+                            .add(new InstantiationStrategyComponentProviderStrategy(scope));
+                    configurer
+                            .register(UnboundPrototypeComponentProviderStrategy.class)
+                            .after(InstantiationStrategyComponentProviderStrategy.class)
+                            .add(new UnboundPrototypeComponentProviderStrategy());
                 });
 
-        List<ComponentProviderStrategy> strategies = strategyConfigurer
-                .customizer(strategyCustomizer)
-                .initialize(SimpleSingleElementContext.create(application));
+        List<ComponentProviderStrategy> strategies =
+                strategyConfigurer.customizer(strategyCustomizer).initialize(SimpleSingleElementContext.create(scope));
 
         HierarchyAwareComponentProvider provider = new HierarchyAwareComponentProvider(
                 orchestrator, postConstructor, bindingAliasNormalizer, application, singletonCache, scope);
