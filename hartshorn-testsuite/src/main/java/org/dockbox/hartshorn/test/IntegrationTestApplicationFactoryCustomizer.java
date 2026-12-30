@@ -121,6 +121,7 @@ public record IntegrationTestApplicationFactoryCustomizer(IntegrationTestContext
                                 .add(new MockComponentProviderStrategy());
                     });
                 }));
+                application.beforeReleaseCustomizer(this::configureMockComponents);
                 this.context().applicationCustomizer().customizeApplication(application);
             }));
 
@@ -150,6 +151,10 @@ public record IntegrationTestApplicationFactoryCustomizer(IntegrationTestContext
     }
 
     private void configureDefaultBindings(ApplicationContext applicationContext, Binder binder) {
+        binder.bind(ApplicationTestManager.class).lazySingleton(ApplicationTestManager.class);
+    }
+
+    private void configureMockComponents(ApplicationContext applicationContext) {
         TypeView<?> testType = applicationContext
                 .environment()
                 .introspector()
@@ -175,7 +180,6 @@ public record IntegrationTestApplicationFactoryCustomizer(IntegrationTestContext
                     // prototype. So effectively the spy is a prototype.
                     LifecycleType.PROTOTYPE);
         }
-        binder.bind(ApplicationTestManager.class).lazySingleton(ApplicationTestManager.class);
     }
 
     private <T> void configureMockComponent(
