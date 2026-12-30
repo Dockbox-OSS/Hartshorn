@@ -94,7 +94,7 @@ public interface BindingFunction<T> {
     Binder to(CheckedSupplier<T> supplier);
 
     /**
-     * Binds to the given provider, this will call the provider every time it is requested.
+     * Binds to the given provider at its own priority. The provider is called on each request.
      *
      * @param strategy The provider to bind to
      *

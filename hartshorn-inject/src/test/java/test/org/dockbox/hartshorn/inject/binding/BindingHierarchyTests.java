@@ -34,6 +34,7 @@ import org.dockbox.hartshorn.inject.binding.HierarchyBindingFunction;
 import org.dockbox.hartshorn.inject.binding.NativePrunableBindingHierarchy;
 import org.dockbox.hartshorn.inject.binding.SubscribableBindingHierarchy;
 import org.dockbox.hartshorn.inject.collection.CollectionBindingHierarchy;
+import org.dockbox.hartshorn.inject.collection.HierarchyCollectorBindingFunction;
 import org.dockbox.hartshorn.inject.provider.CompositeInstantiationStrategy;
 import org.dockbox.hartshorn.inject.provider.InstantiationStrategy;
 import org.dockbox.hartshorn.inject.provider.PrototypeConstructorInstantiationStrategy;
@@ -48,6 +49,18 @@ class BindingHierarchyTests {
 
     private HierarchicalBinder binder() {
         return new TestHierarchicalBinder();
+    }
+
+    @Test
+    void collectedTypesInheritTheCollectionPriority() {
+        var hierarchy = new CollectionBindingHierarchy<>(ComponentKey.collect(LocalContract.class));
+        var collector = new HierarchyCollectorBindingFunction<>(this.binder(), hierarchy, 42);
+
+        collector.type(LocalObject.class);
+
+        assertThat(hierarchy.get(42).get().providers())
+                .extracting(InstantiationStrategy::priority)
+                .containsExactly(42);
     }
 
     @Test
