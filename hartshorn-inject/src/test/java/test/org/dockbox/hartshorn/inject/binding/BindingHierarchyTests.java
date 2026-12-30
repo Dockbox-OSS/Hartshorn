@@ -40,6 +40,20 @@ class BindingHierarchyTests {
     }
 
     @Test
+    void bulkPruningPreservesTheBoundaryAndCountsRemovedProviders() {
+        var hierarchy = new NativePrunableBindingHierarchy<>(ComponentKey.of(String.class));
+        for (int priority = -2; priority <= 2; priority++) {
+            hierarchy.add(new SingletonInstantiationStrategy<>("value", priority));
+        }
+
+        assertThat(hierarchy.pruneAbove(0)).isEqualTo(2);
+        assertThat(hierarchy.priorities()).containsExactly(-2, -1, 0);
+        assertThat(hierarchy.pruneBelow(0)).isEqualTo(2);
+        assertThat(hierarchy.priorities()).containsExactly(0);
+        assertThat(hierarchy.pruneBelow(0)).isZero();
+    }
+
+    @Test
     void classBindingsRetainConfiguredPriorities() {
         HierarchicalBinder binder = this.binder();
         binder.bind(LocalObject.class).priority(42).to(LocalObject.class);
