@@ -16,18 +16,11 @@
 
 package org.dockbox.hartshorn.inject.binding;
 
-import java.util.Iterator;
-import java.util.List;
-import java.util.Map.Entry;
-import java.util.NavigableMap;
 import java.util.Set;
-import java.util.SortedSet;
 import java.util.function.Consumer;
 import java.util.function.ToIntFunction;
 import org.dockbox.hartshorn.inject.ComponentKey;
 import org.dockbox.hartshorn.inject.provider.InstantiationStrategy;
-import org.dockbox.hartshorn.util.option.Option;
-import org.jspecify.annotations.NonNull;
 
 /**
  * A {@link SubscribableBindingHierarchy} is a {@link BindingHierarchy} that can be subscribed to.
@@ -63,11 +56,6 @@ public class SubscribableBindingHierarchy<C>
     }
 
     @Override
-    public List<InstantiationStrategy<C>> strategies() {
-        return this.real().strategies();
-    }
-
-    @Override
     public void alias(ComponentKey<? super C> componentKey) {
         this.real().alias(componentKey);
     }
@@ -89,38 +77,8 @@ public class SubscribableBindingHierarchy<C>
     }
 
     @Override
-    public int size() {
-        return this.real().size();
-    }
-
-    @Override
-    public Option<? extends InstantiationStrategy<C>> get(int priority) {
-        return this.real().get(priority);
-    }
-
-    @Override
-    public int highestPriority() {
-        return this.real().highestPriority();
-    }
-
-    @Override
-    public SortedSet<Integer> priorities() {
-        return this.real().priorities();
-    }
-
-    @Override
-    public NavigableMap<Integer, InstantiationStrategy<C>> priorityProviders() {
-        return this.real().priorityProviders();
-    }
-
-    @Override
-    public ComponentKey<C> key() {
-        return this.real().key();
-    }
-
-    @Override
     public <T> boolean isCompatible(ComponentKey<T> key) {
-        return this.real.isCompatible(key);
+        return this.real().isCompatible(key);
     }
 
     /**
@@ -131,12 +89,6 @@ public class SubscribableBindingHierarchy<C>
     private AliasableBindingHierarchy<C> hierarchyUpdated() {
         this.onUpdate.accept(this.real());
         return this;
-    }
-
-    @NonNull
-    @Override
-    public Iterator<Entry<Integer, InstantiationStrategy<C>>> iterator() {
-        return this.real().iterator();
     }
 
     @Override
@@ -176,6 +128,6 @@ public class SubscribableBindingHierarchy<C>
 
     @Override
     public BindingHierarchy<C> delegate() {
-        return this.real;
+        return this.real();
     }
 }

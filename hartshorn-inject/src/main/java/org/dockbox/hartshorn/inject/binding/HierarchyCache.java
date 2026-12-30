@@ -240,7 +240,7 @@ public class HierarchyCache {
                 composedHierarchy = composedHierarchy.merge((CollectionBindingHierarchy<T>) collectionBindingHierarchy);
             } else {
                 throw new IllegalStateException(("Found incompatible hierarchy for key %s. Expected "
-                                + "CollectionBindingHierarchy or " + "ImmutableCompositeBindingHierarchy, but found %s")
+                                + "CollectionBindingHierarchy, but found %s")
                         .formatted(compatibleKey, hierarchy.getClass().getSimpleName()));
             }
         }
