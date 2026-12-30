@@ -19,12 +19,14 @@ package test.org.dockbox.hartshorn.inject.binding;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.Map.Entry;
+import java.util.concurrent.atomic.AtomicInteger;
 import org.assertj.core.api.InstanceOfAssertFactories;
 import org.dockbox.hartshorn.inject.ComponentKey;
 import org.dockbox.hartshorn.inject.annotations.Priority;
 import org.dockbox.hartshorn.inject.binding.BindingHierarchy;
 import org.dockbox.hartshorn.inject.binding.HierarchicalBinder;
 import org.dockbox.hartshorn.inject.binding.NativePrunableBindingHierarchy;
+import org.dockbox.hartshorn.inject.binding.SubscribableBindingHierarchy;
 import org.dockbox.hartshorn.inject.collection.CollectionBindingHierarchy;
 import org.dockbox.hartshorn.inject.provider.CompositeInstantiationStrategy;
 import org.dockbox.hartshorn.inject.provider.InstantiationStrategy;
@@ -37,6 +39,23 @@ class BindingHierarchyTests {
 
     private HierarchicalBinder binder() {
         return new TestHierarchicalBinder();
+    }
+
+    @Test
+    void pruningThroughAnAliasAdapterNotifiesOnlyOnRemoval() {
+        var delegate = new NativePrunableBindingHierarchy<>(ComponentKey.of(String.class));
+        for (int priority = 1; priority <= 3; priority++) {
+            delegate.add(new SingletonInstantiationStrategy<>("value", priority));
+        }
+        var updates = new AtomicInteger();
+        var hierarchy = new SubscribableBindingHierarchy<>(delegate, ignored -> updates.incrementAndGet());
+
+        assertThat(hierarchy.prune(2)).isTrue();
+        assertThat(hierarchy.prune(2)).isFalse();
+        assertThat(hierarchy.pruneAbove(2)).isOne();
+        assertThat(hierarchy.pruneBelow(2)).isOne();
+        assertThat(delegate.size()).isZero();
+        assertThat(updates.get()).isEqualTo(3);
     }
 
     @Test

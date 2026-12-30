@@ -23,6 +23,7 @@ import java.util.NavigableMap;
 import java.util.Set;
 import java.util.SortedSet;
 import java.util.function.Consumer;
+import java.util.function.ToIntFunction;
 import org.dockbox.hartshorn.inject.ComponentKey;
 import org.dockbox.hartshorn.inject.provider.InstantiationStrategy;
 import org.dockbox.hartshorn.util.option.Option;
@@ -146,26 +147,32 @@ public class SubscribableBindingHierarchy<C>
 
     @Override
     public boolean prune(int priority) {
-        if (((BindingHierarchy<C>) this.real()) instanceof PrunableBindingHierarchy<C> prunableBindingHierarchy) {
-            return prunableBindingHierarchy.prune(priority);
-        }
-        return false;
+        return this.pruneMatching(hierarchy -> hierarchy.prune(priority) ? 1 : 0) > 0;
     }
 
     @Override
     public int pruneAbove(int priority) {
-        if (((BindingHierarchy<C>) this.real()) instanceof PrunableBindingHierarchy<C> prunableBindingHierarchy) {
-            return prunableBindingHierarchy.pruneAbove(priority);
-        }
-        return 0;
+        return this.pruneMatching(hierarchy -> hierarchy.pruneAbove(priority));
     }
 
     @Override
     public int pruneBelow(int priority) {
-        if (((BindingHierarchy<C>) this.real()) instanceof PrunableBindingHierarchy<C> prunableBindingHierarchy) {
-            return prunableBindingHierarchy.pruneBelow(priority);
+        return this.pruneMatching(hierarchy -> hierarchy.pruneBelow(priority));
+    }
+
+    private int pruneMatching(ToIntFunction<PrunableBindingHierarchy<C>> operation) {
+        BindingHierarchy<C> hierarchy = this.real();
+        while (!(hierarchy instanceof PrunableBindingHierarchy<C> prunable)) {
+            if (!(hierarchy instanceof BindingHierarchyWrapper<C> wrapper)) {
+                return 0;
+            }
+            hierarchy = wrapper.delegate();
         }
-        return 0;
+        int removed = operation.applyAsInt(prunable);
+        if (removed > 0) {
+            this.hierarchyUpdated();
+        }
+        return removed;
     }
 
     @Override
