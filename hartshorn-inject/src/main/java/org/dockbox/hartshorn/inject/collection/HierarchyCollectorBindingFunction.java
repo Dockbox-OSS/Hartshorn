@@ -85,7 +85,7 @@ public class HierarchyCollectorBindingFunction<T> implements CollectorBindingFun
     public Binder type(Class<? extends T> type) {
         ComponentKey<? extends T> componentKey =
                 this.hierarchy.key().mutable().type(type).build();
-        return this.provider(PrototypeConstructorInstantiationStrategy.forPrototype(componentKey));
+        return this.provider(PrototypeConstructorInstantiationStrategy.<T>forPrototype(componentKey).priority(this.priority));
     }
 
     @Override

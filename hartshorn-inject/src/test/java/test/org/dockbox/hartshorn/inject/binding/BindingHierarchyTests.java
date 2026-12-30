@@ -40,6 +40,15 @@ class BindingHierarchyTests {
     }
 
     @Test
+    void classBindingsRetainConfiguredPriorities() {
+        HierarchicalBinder binder = this.binder();
+        binder.bind(LocalObject.class).priority(42).to(LocalObject.class);
+        binder.bind(LocalObject.class).priority(43).lazySingleton(LocalObject.class);
+
+        assertThat(binder.hierarchy(ComponentKey.of(LocalObject.class)).priorities()).containsExactly(42, 43);
+    }
+
+    @Test
     void mergingCollectionsCombinesProvidersWithoutModifyingSources() {
         var key = ComponentKey.collect(String.class);
         var child = new CollectionBindingHierarchy<>(key);

@@ -55,7 +55,7 @@ public interface BindingHierarchy<C> extends Iterable<Entry<Integer, Instantiati
     List<InstantiationStrategy<C>> strategies();
 
     /**
-     * Adds the given {@link InstantiationStrategy} with priority {@code -1}. If another provider
+     * Adds the given {@link InstantiationStrategy} at its declared priority. If another provider
      * already exists with this priority, it will be overwritten.
      *
      * @param strategy The provider to add.
