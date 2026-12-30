@@ -85,8 +85,7 @@ public class SubscribableBindingHierarchy<C>
 
     @Override
     public AliasableBindingHierarchy<C> merge(BindingHierarchy<C> hierarchy) {
-        this.real = this.real().merge(hierarchy);
-        return this.hierarchyUpdated();
+        return this.real().merge(hierarchy);
     }
 
     @Override

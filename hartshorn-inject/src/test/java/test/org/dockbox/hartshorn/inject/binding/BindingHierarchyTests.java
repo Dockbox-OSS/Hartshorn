@@ -46,6 +46,24 @@ class BindingHierarchyTests {
     }
 
     @Test
+    void mergingSubscribedHierarchiesLeavesTheOriginalSubscriptionUntouched() {
+        var key = ComponentKey.of(String.class);
+        var updates = new AtomicInteger();
+        var original = new SubscribableBindingHierarchy<>(
+                new NativePrunableBindingHierarchy<>(key), ignored -> updates.incrementAndGet());
+        var incoming = new NativePrunableBindingHierarchy<>(key);
+        incoming.add(new SingletonInstantiationStrategy<>("value", 1));
+
+        var merged = original.merge(incoming);
+        merged.add(new SingletonInstantiationStrategy<>("other", 2));
+
+        assertThat(merged.size()).isEqualTo(2);
+        assertThat(original.size()).isZero();
+        assertThat(incoming.size()).isOne();
+        assertThat(updates.get()).isZero();
+    }
+
+    @Test
     void unprocessedSingletonsAreCachedUnderTheirAliases() {
         var binder = new TestHierarchicalBinder();
         var key = ComponentKey.of(String.class);
@@ -174,7 +192,7 @@ class BindingHierarchyTests {
                 PrototypeConstructorInstantiationStrategy.<Contract>forSingleton(ComponentKey.of(ImplementationC.class))
                         .priority(2));
 
-        binder.hierarchy(key)
+        BindingHierarchy<Contract> merged = binder.hierarchy(key)
                 .add(PrototypeConstructorInstantiationStrategy.<Contract>forSingleton(
                                 ComponentKey.of(ImplementationA.class))
                         .priority(0))
@@ -183,6 +201,8 @@ class BindingHierarchyTests {
                         .priority(1))
                 .merge(secondHierarchy);
 
+        assertThat(binder.hierarchy(key).size()).isEqualTo(2);
+        binder.bind(merged);
         BindingHierarchy<Contract> hierarchy = binder.hierarchy(key);
         assertThat(hierarchy).isNotNull();
 
