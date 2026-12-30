@@ -17,6 +17,7 @@
 package test.org.dockbox.hartshorn.testsuite.mocking;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -26,7 +27,9 @@ import static org.mockito.internal.util.MockUtil.isSpy;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.assertj.core.api.Assertions;
 import org.dockbox.hartshorn.inject.annotations.Component;
+import org.dockbox.hartshorn.inject.annotations.Inject;
 import org.dockbox.hartshorn.inject.annotations.configuration.Singleton;
+import org.dockbox.hartshorn.inject.provider.LifecycleType;
 import org.dockbox.hartshorn.test.annotations.TestComponents;
 import org.dockbox.hartshorn.test.junit.HartshornIntegrationTest;
 import org.dockbox.hartshorn.test.mocking.MockComponent;
@@ -46,6 +49,15 @@ public class MockComponentTests {
 
     @SpyComponent
     private HelloWorlder helloWorlder;
+
+    @Inject
+    private HelloWorlder injectedHelloWorlder;
+
+    @MockComponent(LifecycleType.PROTOTYPE)
+    private Runnable task;
+
+    @Inject
+    private Runnable injectedTask;
 
     @BeforeEach
     void setUp() {
@@ -72,6 +84,28 @@ public class MockComponentTests {
         verify(this.greeter, times(1)).greeting();
         verify(this.helloWorlder, times(1)).greet();
         assertThat(HelloWorlder.counter.get()).isEqualTo(1);
+    }
+
+    @Test
+    void singletonMockIsSharedWithConstructorInjection() {
+        assertThat(this.helloWorlder.greeter()).isSameAs(this.greeter);
+    }
+
+    @Test
+    void prototypeMockIsCreatedPerInjectionPoint() {
+        assertThat(isMock(this.task)).isTrue();
+        assertThat(isMock(this.injectedTask)).isTrue();
+        assertThat(this.injectedTask).isNotSameAs(this.task);
+    }
+
+    @Test
+    void stubbingSpyAffectsCallsThroughInjectedComponent() {
+        doNothing().when(this.helloWorlder).greet();
+
+        this.injectedHelloWorlder.greet();
+
+        verify(this.helloWorlder).greet();
+        assertThat(HelloWorlder.counter.get()).isZero();
     }
 
     public interface Greeter {
