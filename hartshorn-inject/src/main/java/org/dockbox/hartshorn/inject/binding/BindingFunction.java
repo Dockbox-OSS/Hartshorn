@@ -1,5 +1,5 @@
 /*
- * Copyright 2019-2025 the original author or authors.
+ * Copyright 2019-2026 the original author or authors.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -94,7 +94,7 @@ public interface BindingFunction<T> {
     Binder to(CheckedSupplier<T> supplier);
 
     /**
-     * Binds to the given provider, this will call the provider every time it is requested.
+     * Binds to the given provider at its own priority. The provider is called on each request.
      *
      * @param strategy The provider to bind to
      *

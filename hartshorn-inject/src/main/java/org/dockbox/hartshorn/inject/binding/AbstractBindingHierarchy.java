@@ -21,7 +21,6 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.Map.Entry;
 import java.util.NavigableMap;
-import java.util.NavigableSet;
 import java.util.SortedSet;
 import java.util.TreeMap;
 import org.dockbox.hartshorn.inject.ComponentKey;
@@ -51,6 +50,9 @@ public abstract class AbstractBindingHierarchy<T> implements BindingHierarchy<T>
 
     private final NavigableMap<Integer, InstantiationStrategy<T>> providers = new TreeMap<>(Collections.reverseOrder());
 
+    private final NavigableMap<Integer, InstantiationStrategy<T>> readOnlyProviders =
+            Collections.unmodifiableNavigableMap(this.providers);
+
     private final ComponentKey<T> key;
 
     public AbstractBindingHierarchy(ComponentKey<T> key) {
@@ -59,6 +61,13 @@ public abstract class AbstractBindingHierarchy<T> implements BindingHierarchy<T>
 
     @Override
     public NavigableMap<Integer, InstantiationStrategy<T>> priorityProviders() {
+        return this.readOnlyProviders;
+    }
+
+    /**
+     * @return the backing map for hierarchy implementations that update providers
+     */
+    protected NavigableMap<Integer, InstantiationStrategy<T>> mutableProviders() {
         return this.providers;
     }
 
@@ -86,7 +95,7 @@ public abstract class AbstractBindingHierarchy<T> implements BindingHierarchy<T>
                     priority,
                     this);
         }
-        this.priorityProviders().put(priority, strategy);
+        this.mutableProviders().put(priority, strategy);
         return this;
     }
 
@@ -106,7 +115,7 @@ public abstract class AbstractBindingHierarchy<T> implements BindingHierarchy<T>
 
     @Override
     public Option<? extends InstantiationStrategy<T>> get(int priority) {
-        return Option.of(this.priorityProviders().getOrDefault(priority, null));
+        return Option.of(this.priorityProviders().get(priority));
     }
 
     @Override
@@ -117,9 +126,7 @@ public abstract class AbstractBindingHierarchy<T> implements BindingHierarchy<T>
 
     @Override
     public SortedSet<Integer> priorities() {
-        NavigableSet<Integer> integers = this.priorityProviders().navigableKeySet();
-        // Reverse, as keys are in descending order, and this method should return ascending order
-        return integers.descendingSet();
+        return this.priorityProviders().descendingKeySet();
     }
 
     @Override

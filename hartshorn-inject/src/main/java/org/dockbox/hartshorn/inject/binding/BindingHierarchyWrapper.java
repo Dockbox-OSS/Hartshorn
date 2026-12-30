@@ -16,6 +16,15 @@
 
 package org.dockbox.hartshorn.inject.binding;
 
+import java.util.Iterator;
+import java.util.List;
+import java.util.Map;
+import java.util.NavigableMap;
+import java.util.SortedSet;
+import org.dockbox.hartshorn.inject.ComponentKey;
+import org.dockbox.hartshorn.inject.provider.InstantiationStrategy;
+import org.dockbox.hartshorn.util.option.Option;
+
 /**
  * Wrapper for another {@link BindingHierarchy}. Exposes the underlying delegate for potential
  * unwrapping.
@@ -34,4 +43,44 @@ public interface BindingHierarchyWrapper<C> extends BindingHierarchy<C> {
      * @return the underlying delegate of this wrapper
      */
     BindingHierarchy<C> delegate();
+
+    @Override
+    default List<InstantiationStrategy<C>> strategies() {
+        return this.delegate().strategies();
+    }
+
+    @Override
+    default int size() {
+        return this.delegate().size();
+    }
+
+    @Override
+    default Option<? extends InstantiationStrategy<C>> get(int priority) {
+        return this.delegate().get(priority);
+    }
+
+    @Override
+    default int highestPriority() {
+        return this.delegate().highestPriority();
+    }
+
+    @Override
+    default SortedSet<Integer> priorities() {
+        return this.delegate().priorities();
+    }
+
+    @Override
+    default NavigableMap<Integer, InstantiationStrategy<C>> priorityProviders() {
+        return this.delegate().priorityProviders();
+    }
+
+    @Override
+    default ComponentKey<C> key() {
+        return this.delegate().key();
+    }
+
+    @Override
+    default Iterator<Map.Entry<Integer, InstantiationStrategy<C>>> iterator() {
+        return this.delegate().iterator();
+    }
 }

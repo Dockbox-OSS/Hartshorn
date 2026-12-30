@@ -16,17 +16,11 @@
 
 package org.dockbox.hartshorn.inject.binding;
 
-import java.util.Iterator;
-import java.util.List;
-import java.util.Map;
-import java.util.NavigableMap;
 import java.util.Set;
-import java.util.SortedSet;
 import java.util.concurrent.ConcurrentHashMap;
 import org.dockbox.hartshorn.inject.ComponentKey;
 import org.dockbox.hartshorn.inject.provider.InstantiationStrategy;
 import org.dockbox.hartshorn.util.describe.ObjectDescriber;
-import org.dockbox.hartshorn.util.option.Option;
 
 /**
  * A delegating {@link AliasableBindingHierarchy} that delegates all calls to the wrapped
@@ -59,66 +53,32 @@ public class AliasableBindingHierarchyAdapter<C> implements AliasableBindingHier
     }
 
     @Override
-    public List<InstantiationStrategy<C>> strategies() {
-        return this.delegate.strategies();
-    }
-
-    @Override
     public AliasableBindingHierarchy<C> add(InstantiationStrategy<C> strategy) {
         return this.currentOrNextAdapter(this.delegate.add(strategy));
     }
 
     @Override
     public AliasableBindingHierarchy<C> merge(BindingHierarchy<C> hierarchy) {
-        return this.currentOrNextAdapter(this.delegate.merge(hierarchy));
+        AliasableBindingHierarchy<C> merged = this.currentOrNextAdapter(this.delegate.merge(hierarchy));
+        if (hierarchy instanceof AliasableBindingHierarchy<C> aliasable) {
+            aliasable.aliases().forEach(merged::alias);
+        }
+        return merged;
     }
 
     private AliasableBindingHierarchy<C> currentOrNextAdapter(BindingHierarchy<C> hierarchy) {
         if (hierarchy == this.delegate) {
             return this;
         } else {
-            return new AliasableBindingHierarchyAdapter<>(hierarchy);
+            var adapter = new AliasableBindingHierarchyAdapter<>(hierarchy);
+            adapter.aliases.addAll(this.aliases);
+            return adapter;
         }
-    }
-
-    @Override
-    public int size() {
-        return this.delegate.size();
-    }
-
-    @Override
-    public Option<? extends InstantiationStrategy<C>> get(int priority) {
-        return this.delegate.get(priority);
-    }
-
-    @Override
-    public int highestPriority() {
-        return this.delegate.highestPriority();
-    }
-
-    @Override
-    public SortedSet<Integer> priorities() {
-        return this.delegate.priorities();
-    }
-
-    @Override
-    public NavigableMap<Integer, InstantiationStrategy<C>> priorityProviders() {
-        return this.delegate.priorityProviders();
-    }
-
-    @Override
-    public ComponentKey<C> key() {
-        return this.delegate.key();
     }
 
     @Override
     public <T> boolean isCompatible(ComponentKey<T> key) {
         return this.delegate.isCompatible(key) || this.aliases.stream().anyMatch(alias -> alias.equals(key));
-    }
-
-    @Override
-    public Iterator<Map.Entry<Integer, InstantiationStrategy<C>>> iterator() {
-        return this.delegate.iterator();
     }
 
     @Override

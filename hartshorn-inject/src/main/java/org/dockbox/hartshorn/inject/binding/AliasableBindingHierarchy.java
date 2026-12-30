@@ -51,6 +51,11 @@ public interface AliasableBindingHierarchy<C> extends BindingHierarchy<C> {
     @Override
     AliasableBindingHierarchy<C> add(InstantiationStrategy<C> strategy);
 
+    /**
+     * {@inheritDoc}
+     *
+     * <p>The merged hierarchy retains aliases from both inputs.
+     */
     @Override
     AliasableBindingHierarchy<C> merge(BindingHierarchy<C> hierarchy);
 }

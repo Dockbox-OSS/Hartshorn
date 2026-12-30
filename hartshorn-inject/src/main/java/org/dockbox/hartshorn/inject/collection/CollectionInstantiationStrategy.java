@@ -37,7 +37,7 @@ import org.dockbox.hartshorn.util.types.TypeUtils;
 /**
  * A provider which provides a {@link ComponentCollection} of all the provided instances. This
  * provider should be used when backing a {@link CollectionBindingHierarchy}, and should typically
- * be created through {@link CollectionBindingHierarchy#get(int)}.
+ * be created through {@link CollectionBindingHierarchy#getOrCreate(int)}.
  *
  * <p>Note that while this type is not type-aware itself, providers that are added to this
  * collection
@@ -48,7 +48,7 @@ import org.dockbox.hartshorn.util.types.TypeUtils;
  * @param <T> the type of the components
  *
  * @see CollectionBindingHierarchy
- * @see CollectionBindingHierarchy#get(int)
+ * @see CollectionBindingHierarchy#getOrCreate(int)
  *
  * @since 0.5.0
  *

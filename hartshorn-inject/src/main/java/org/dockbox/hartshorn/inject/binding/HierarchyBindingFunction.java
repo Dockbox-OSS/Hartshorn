@@ -94,9 +94,9 @@ public class HierarchyBindingFunction<T> implements AliasBindingFunction<T> {
      */
     protected BindingHierarchy<T> hierarchy() {
         if (this.scopeKey != null && !this.moduleContext.isApplicationScope(this.scopeKey)) {
-            return new AliasableBindingHierarchyAdapter<>(this.moduleContext.hierarchy(
+            return this.moduleContext.hierarchy(
                     this.scopeKey,
-                    this.hierarchy.key().mutable().scope(this.scope).build()));
+                    this.hierarchy.key().mutable().scope(this.scope).build());
         } else {
             return this.hierarchy;
         }
@@ -181,7 +181,8 @@ public class HierarchyBindingFunction<T> implements AliasBindingFunction<T> {
                     .formatted(this.hierarchy().key()));
         }
         ComponentKey<? extends T> key = this.buildComponentKey(type);
-        return this.add(PrototypeConstructorInstantiationStrategy.forPrototype(key));
+        return this.add(
+                PrototypeConstructorInstantiationStrategy.<T>forPrototype(key).priority(this.priority));
     }
 
     @NonNull
@@ -209,7 +210,8 @@ public class HierarchyBindingFunction<T> implements AliasBindingFunction<T> {
         if (instance == null) {
             throw new IllegalModificationException("Cannot bind null instance");
         }
-        if (this.processAfterInitialization) {
+        // Installed bindings belong to the child provider, never the application singleton cache.
+        if (this.processAfterInitialization || this.scope == null) {
             return this.add(new SingletonInstantiationStrategy<>(instance, this.priority));
         } else {
             // If no processing should happen, then we can immediately cache the instance
@@ -224,7 +226,8 @@ public class HierarchyBindingFunction<T> implements AliasBindingFunction<T> {
     @Override
     public Binder lazySingleton(Class<T> type) {
         ComponentKey<? extends T> key = this.buildComponentKey(type);
-        return this.add(PrototypeConstructorInstantiationStrategy.forSingleton(key));
+        return this.add(
+                PrototypeConstructorInstantiationStrategy.<T>forSingleton(key).priority(this.priority));
     }
 
     @Override
@@ -265,7 +268,6 @@ public class HierarchyBindingFunction<T> implements AliasBindingFunction<T> {
      */
     protected Binder add(InstantiationStrategy<T> strategy) {
         strategy = strategy.map(new ProcessAfterInitializationFunction<>(this.processAfterInitialization));
-        this.priority = strategy.priority();
         this.hierarchy().add(strategy);
         return this.binder();
     }

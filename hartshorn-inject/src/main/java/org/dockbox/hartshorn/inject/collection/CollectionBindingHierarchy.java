@@ -52,7 +52,7 @@ public class CollectionBindingHierarchy<T> extends AbstractBindingHierarchy<Comp
     private void mergeProviders(BindingHierarchy<ComponentCollection<T>> hierarchy) {
         for (Map.Entry<Integer, InstantiationStrategy<ComponentCollection<T>>> entry : hierarchy) {
             if (entry.getValue() instanceof CollectionInstantiationStrategy<T> collectionStrategy) {
-                this.get(entry.getKey()).get().addAll(collectionStrategy.providers());
+                this.getOrCreate(entry.getKey()).addAll(collectionStrategy.providers());
             } else {
                 throw new IllegalArgumentException("Only CollectionInstantiationStrategy instances can be merged"
                         + " into a CollectionBindingHierarchy");
@@ -72,15 +72,30 @@ public class CollectionBindingHierarchy<T> extends AbstractBindingHierarchy<Comp
 
     @Override
     public Option<CollectionInstantiationStrategy<T>> get(int priority) {
-        return super.get(priority)
-                .ofType(CollectionInstantiationStrategy.class)
-                // Map due to type parameter
-                .map(strategy -> (CollectionInstantiationStrategy<T>) strategy)
-                .orCompute(() -> {
-                    CollectionInstantiationStrategy<T> collectionStrategy =
-                            new CollectionInstantiationStrategy<>(priority);
-                    this.add(collectionStrategy);
-                    return collectionStrategy;
-                });
+        return super.get(priority).map(strategy -> (CollectionInstantiationStrategy<T>) strategy);
+    }
+
+    /**
+     * Returns the collection strategy at the given priority, registering an empty one if absent.
+     *
+     * @param priority the priority to register
+     * @return the existing or newly registered strategy
+     */
+    public CollectionInstantiationStrategy<T> getOrCreate(int priority) {
+        return getOrCreate(this, priority);
+    }
+
+    static <T> CollectionInstantiationStrategy<T> getOrCreate(
+            BindingHierarchy<ComponentCollection<T>> hierarchy, int priority) {
+        var existing = hierarchy.get(priority);
+        if (existing.absent()) {
+            var strategy = new CollectionInstantiationStrategy<T>(priority);
+            hierarchy.add(strategy);
+            return strategy;
+        }
+        if (existing.get() instanceof CollectionInstantiationStrategy<T> collection) {
+            return collection;
+        }
+        throw new IllegalStateException("Expected a collection strategy at priority " + priority);
     }
 }

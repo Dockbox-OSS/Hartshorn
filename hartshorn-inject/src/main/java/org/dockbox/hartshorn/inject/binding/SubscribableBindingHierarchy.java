@@ -16,17 +16,11 @@
 
 package org.dockbox.hartshorn.inject.binding;
 
-import java.util.Iterator;
-import java.util.List;
-import java.util.Map.Entry;
-import java.util.NavigableMap;
 import java.util.Set;
-import java.util.SortedSet;
 import java.util.function.Consumer;
+import java.util.function.ToIntFunction;
 import org.dockbox.hartshorn.inject.ComponentKey;
 import org.dockbox.hartshorn.inject.provider.InstantiationStrategy;
-import org.dockbox.hartshorn.util.option.Option;
-import org.jspecify.annotations.NonNull;
 
 /**
  * A {@link SubscribableBindingHierarchy} is a {@link BindingHierarchy} that can be subscribed to.
@@ -62,18 +56,13 @@ public class SubscribableBindingHierarchy<C>
     }
 
     @Override
-    public List<InstantiationStrategy<C>> strategies() {
-        return this.real().strategies();
-    }
-
-    @Override
     public void alias(ComponentKey<? super C> componentKey) {
         this.real().alias(componentKey);
     }
 
     @Override
     public Set<ComponentKey<? super C>> aliases() {
-        return Set.of();
+        return this.real().aliases();
     }
 
     @Override
@@ -84,43 +73,12 @@ public class SubscribableBindingHierarchy<C>
 
     @Override
     public AliasableBindingHierarchy<C> merge(BindingHierarchy<C> hierarchy) {
-        this.real = this.real().merge(hierarchy);
-        return this.hierarchyUpdated();
-    }
-
-    @Override
-    public int size() {
-        return this.real().size();
-    }
-
-    @Override
-    public Option<? extends InstantiationStrategy<C>> get(int priority) {
-        return this.real().get(priority);
-    }
-
-    @Override
-    public int highestPriority() {
-        return this.real().highestPriority();
-    }
-
-    @Override
-    public SortedSet<Integer> priorities() {
-        return this.real().priorities();
-    }
-
-    @Override
-    public NavigableMap<Integer, InstantiationStrategy<C>> priorityProviders() {
-        return this.real().priorityProviders();
-    }
-
-    @Override
-    public ComponentKey<C> key() {
-        return this.real().key();
+        return this.real().merge(hierarchy);
     }
 
     @Override
     public <T> boolean isCompatible(ComponentKey<T> key) {
-        return this.real.isCompatible(key);
+        return this.real().isCompatible(key);
     }
 
     /**
@@ -133,12 +91,6 @@ public class SubscribableBindingHierarchy<C>
         return this;
     }
 
-    @NonNull
-    @Override
-    public Iterator<Entry<Integer, InstantiationStrategy<C>>> iterator() {
-        return this.real().iterator();
-    }
-
     @Override
     public String toString() {
         return this.real().toString();
@@ -146,30 +98,36 @@ public class SubscribableBindingHierarchy<C>
 
     @Override
     public boolean prune(int priority) {
-        if (((BindingHierarchy<C>) this.real()) instanceof PrunableBindingHierarchy<C> prunableBindingHierarchy) {
-            return prunableBindingHierarchy.prune(priority);
-        }
-        return false;
+        return this.pruneMatching(hierarchy -> hierarchy.prune(priority) ? 1 : 0) > 0;
     }
 
     @Override
     public int pruneAbove(int priority) {
-        if (((BindingHierarchy<C>) this.real()) instanceof PrunableBindingHierarchy<C> prunableBindingHierarchy) {
-            return prunableBindingHierarchy.pruneAbove(priority);
-        }
-        return 0;
+        return this.pruneMatching(hierarchy -> hierarchy.pruneAbove(priority));
     }
 
     @Override
     public int pruneBelow(int priority) {
-        if (((BindingHierarchy<C>) this.real()) instanceof PrunableBindingHierarchy<C> prunableBindingHierarchy) {
-            return prunableBindingHierarchy.pruneBelow(priority);
+        return this.pruneMatching(hierarchy -> hierarchy.pruneBelow(priority));
+    }
+
+    private int pruneMatching(ToIntFunction<PrunableBindingHierarchy<C>> operation) {
+        BindingHierarchy<C> hierarchy = this.real();
+        while (!(hierarchy instanceof PrunableBindingHierarchy<C> prunable)) {
+            if (!(hierarchy instanceof BindingHierarchyWrapper<C> wrapper)) {
+                return 0;
+            }
+            hierarchy = wrapper.delegate();
         }
-        return 0;
+        int removed = operation.applyAsInt(prunable);
+        if (removed > 0) {
+            this.hierarchyUpdated();
+        }
+        return removed;
     }
 
     @Override
     public BindingHierarchy<C> delegate() {
-        return this.real;
+        return this.real();
     }
 }

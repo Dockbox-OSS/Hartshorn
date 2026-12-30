@@ -16,7 +16,7 @@
 
 package org.dockbox.hartshorn.inject.binding;
 
-import java.util.Map;
+import java.util.NavigableMap;
 import java.util.TreeMap;
 import org.dockbox.hartshorn.inject.ComponentKey;
 import org.dockbox.hartshorn.inject.provider.InstantiationStrategy;
@@ -26,7 +26,7 @@ import org.dockbox.hartshorn.inject.provider.InstantiationStrategy;
  * {@link ComponentKey} to identify the binding hierarchy, and stores the bindings in a
  * {@link TreeMap}.
  *
- * @param <C> The type of type to provide.
+ * @param <C> The type to provide.
  *
  * @see BindingHierarchy
  *
@@ -43,30 +43,22 @@ public class NativePrunableBindingHierarchy<C> extends AbstractBindingHierarchy<
 
     @Override
     public boolean prune(int priority) {
-        return this.priorityProviders().remove(priority) != null;
+        return this.mutableProviders().remove(priority) != null;
     }
 
     @Override
     public int pruneAbove(int priority) {
-        int count = 0;
-        for (Map.Entry<Integer, InstantiationStrategy<C>> entry :
-                this.priorityProviders().entrySet()) {
-            if (entry.getKey() > priority && this.prune(entry.getKey())) {
-                count++;
-            }
-        }
-        return count;
+        return this.clearRange(this.mutableProviders().headMap(priority, false));
     }
 
     @Override
     public int pruneBelow(int priority) {
-        int count = 0;
-        for (Map.Entry<Integer, InstantiationStrategy<C>> entry :
-                this.priorityProviders().entrySet()) {
-            if (entry.getKey() < priority && this.prune(entry.getKey())) {
-                count++;
-            }
-        }
+        return this.clearRange(this.mutableProviders().tailMap(priority, false));
+    }
+
+    private int clearRange(NavigableMap<Integer, InstantiationStrategy<C>> range) {
+        int count = range.size();
+        range.clear();
         return count;
     }
 }
