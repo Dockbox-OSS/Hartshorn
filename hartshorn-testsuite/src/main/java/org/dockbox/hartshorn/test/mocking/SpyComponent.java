@@ -16,12 +16,12 @@
 
 package org.dockbox.hartshorn.test.mocking;
 
+import org.dockbox.hartshorn.inject.annotations.configuration.Configuration;
+
 import java.lang.annotation.ElementType;
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
-import org.dockbox.hartshorn.inject.annotations.Priority;
-import org.dockbox.hartshorn.inject.annotations.configuration.Configuration;
 
 /**
  * Annotation to mark a field as a spy component. A spy component can only wrap existing components,
@@ -35,12 +35,4 @@ import org.dockbox.hartshorn.inject.annotations.configuration.Configuration;
 @Target(ElementType.FIELD)
 @Retention(RetentionPolicy.RUNTIME)
 public @interface SpyComponent {
-
-    /**
-     * Priority of the spy component. This should be higher than the priority of the original
-     * component.
-     *
-     * @return the priority of the spy component
-     */
-    int priority() default Priority.DEFAULT_PRIORITY + 128;
 }
