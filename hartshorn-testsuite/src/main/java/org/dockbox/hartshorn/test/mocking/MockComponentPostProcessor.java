@@ -22,7 +22,6 @@ import org.dockbox.hartshorn.inject.annotations.Priority;
 import org.dockbox.hartshorn.inject.processing.ComponentPostProcessor;
 import org.dockbox.hartshorn.inject.processing.ComponentProcessingContext;
 import org.dockbox.hartshorn.inject.provider.ObjectContainer;
-import org.dockbox.hartshorn.util.ApplicationException;
 import org.jspecify.annotations.Nullable;
 import org.mockito.Mockito;
 import org.mockito.internal.util.MockUtil;
@@ -49,11 +48,12 @@ public class MockComponentPostProcessor extends ComponentPostProcessor {
     public <T> T initializeComponent(
             InjectionCapableApplication application,
             @Nullable T instance,
-            ComponentProcessingContext<T> processingContext)
-            throws ApplicationException {
+            ComponentProcessingContext<T> processingContext) {
         var definition = processingContext.get(MockComponentContext.ComponentDefinition.class);
         return switch (definition.mockType()) {
             case MOCK -> {
+                // Only for verification, actual instantiation is expected to be performed in
+                // MockComponentProviderStrategy.
                 if (!MockUtil.isMock(instance)) {
                     throw new IllegalStateException(
                             "Expected a mock instance for component " + processingContext.key());

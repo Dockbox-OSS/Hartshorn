@@ -70,6 +70,12 @@ import org.dockbox.hartshorn.util.option.Option;
  */
 public class StandardAnnotationComponentKeyResolver implements ComponentKeyResolver {
 
+    private final InjectionPriorityResolver priorityResolver;
+
+    public StandardAnnotationComponentKeyResolver(InjectionPriorityResolver priorityResolver) {
+        this.priorityResolver = priorityResolver;
+    }
+
     @Override
     public <T> ComponentKey<T> resolve(AnnotatedGenericTypeView<T> view, Scope scope) {
         TypeView<T> type = view.genericType();
@@ -224,9 +230,8 @@ public class StandardAnnotationComponentKeyResolver implements ComponentKeyResol
      * @param scope the scope of the key
      */
     protected void configurePriority(ComponentKey.Builder<?> builder, AnnotatedGenericTypeView<?> view, Scope scope) {
-        Option<Priority> priorityOption = view.annotations().get(Priority.class);
-        if (priorityOption.present()) {
-            int parameterPriority = priorityOption.get().value();
+        if (this.priorityResolver.isExplicit(view)) {
+            int parameterPriority = this.priorityResolver.resolve(view);
             builder.selectionStrategy(new ExactPriorityProviderSelectionStrategy(parameterPriority));
         } else if (view instanceof ParameterView<?> parameterView) {
             this.configureSelfProvisionCandidate(builder, scope, parameterView);
@@ -249,12 +254,9 @@ public class StandardAnnotationComponentKeyResolver implements ComponentKeyResol
         if (declaredBy instanceof AnnotatedGenericTypeView<?> annotatedDeclaredBy) {
             ComponentKey<?> key = this.resolve(annotatedDeclaredBy, scope);
             boolean selfProvision = key.view().matches(builder.view());
-            if (selfProvision) {
-                Option<Priority> priority = declaredBy.annotations().get(Priority.class);
-                if (priority.present()) {
-                    builder.selectionStrategy(new MaximumPriorityProviderSelectionStrategy(
-                            priority.get().value()));
-                }
+            if (selfProvision && this.priorityResolver.isExplicit(declaredBy)) {
+                int priority = this.priorityResolver.resolve(declaredBy);
+                builder.selectionStrategy(new MaximumPriorityProviderSelectionStrategy(priority));
             }
         }
     }

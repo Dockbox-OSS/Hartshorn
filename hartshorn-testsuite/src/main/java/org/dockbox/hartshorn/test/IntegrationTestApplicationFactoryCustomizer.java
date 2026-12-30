@@ -29,7 +29,6 @@ import org.dockbox.hartshorn.inject.ComponentKeyResolver;
 import org.dockbox.hartshorn.inject.ImmutableInjectorConfiguration;
 import org.dockbox.hartshorn.inject.ObjectFactory;
 import org.dockbox.hartshorn.inject.ReflectionObjectFactory;
-import org.dockbox.hartshorn.inject.annotations.Priority;
 import org.dockbox.hartshorn.inject.binding.Binder;
 import org.dockbox.hartshorn.inject.provider.HierarchicalComponentProviderOrchestrator;
 import org.dockbox.hartshorn.inject.provider.LifecycleType;
@@ -186,8 +185,7 @@ public record IntegrationTestApplicationFactoryCustomizer(IntegrationTestContext
             MockComponentContext.MockType mockType,
             LifecycleType lifecycleType) {
         ComponentKey<T> componentKey = resolver.resolve(field);
-        int priority =
-                field.annotations().get(Priority.class).map(Priority::value).orElse(Priority.DEFAULT_PRIORITY);
+        int priority = applicationContext.environment().priorityResolver().resolve(field);
         applicationContext.firstContext(MockComponentContext.CONTEXT_KEY).peek(context -> {
             context.addMock(new MockComponentContext.ComponentDefinition<>(
                     componentKey, priority, field, mockType, lifecycleType));

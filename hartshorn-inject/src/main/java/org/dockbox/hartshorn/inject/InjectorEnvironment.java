@@ -1,5 +1,5 @@
 /*
- * Copyright 2019-2025 the original author or authors.
+ * Copyright 2019-2026 the original author or authors.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -93,4 +93,12 @@ public interface InjectorEnvironment {
      * @return The exception handler
      */
     ExceptionHandler exceptionHandler();
+
+    /**
+     * Gets the {@link InjectionPriorityResolver} for the current environment. The resolver is
+     * responsible for determining the priority of injection points within the environment.
+     *
+     * @return The injection priority resolver
+     */
+    InjectionPriorityResolver priorityResolver();
 }

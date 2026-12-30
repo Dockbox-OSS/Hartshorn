@@ -41,18 +41,18 @@ public class MockComponentProviderStrategy implements ComponentProviderStrategy 
 
         int priority = Priority.DEFAULT_PRIORITY;
         if (requestContext.isForInjectionPoint()) {
-            priority = requestContext
-                    .injectionPoint()
-                    .annotatedElement()
-                    .annotations()
-                    .get(Priority.class)
-                    .map(Priority::value)
-                    .orElse(Priority.DEFAULT_PRIORITY);
+            priority = chain.application()
+                    .environment()
+                    .priorityResolver()
+                    .resolve(requestContext.injectionPoint().annotatedElement());
         }
 
         if (context.containsMock(componentKey, priority, MockComponentContext.MockType.MOCK)) {
             MockComponentContext.ComponentDefinition<T> definition =
                     context.getMock(componentKey, priority).get();
+            // Lifecycle of the mock should match the definition, similar to a simplified binding
+            // definition. Lifecycle is provided as hint, post-processing is expected to handle
+            // actual caching and lifecycle management where needed.
             return ComponentObjectContainer.ofLifecycleType(Mockito.mock(componentKey.type()), definition.lifecycle());
         }
         return chain.get(componentKey, requestContext);
