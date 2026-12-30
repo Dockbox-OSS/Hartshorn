@@ -17,6 +17,7 @@
 package test.org.dockbox.hartshorn.inject.binding;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.util.Map.Entry;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -47,6 +48,22 @@ class BindingHierarchyTests {
 
     private HierarchicalBinder binder() {
         return new TestHierarchicalBinder();
+    }
+
+    @Test
+    void publicViewsCannotBypassHierarchyUpdates() {
+        var hierarchy = new NativePrunableBindingHierarchy<>(ComponentKey.of(String.class));
+        var strategy = new SingletonInstantiationStrategy<>("value", 1);
+        hierarchy.add(strategy);
+
+        assertThatThrownBy(() -> hierarchy.priorityProviders().put(2, strategy))
+                .isInstanceOf(UnsupportedOperationException.class);
+        assertThatThrownBy(() -> hierarchy.priorities().clear()).isInstanceOf(UnsupportedOperationException.class);
+        var iterator = hierarchy.iterator();
+        var entry = iterator.next();
+        assertThatThrownBy(() -> entry.setValue(strategy)).isInstanceOf(UnsupportedOperationException.class);
+        assertThatThrownBy(iterator::remove).isInstanceOf(UnsupportedOperationException.class);
+        assertThat(hierarchy.priorities()).containsExactly(1);
     }
 
     @Test

@@ -101,14 +101,14 @@ public interface BindingHierarchy<C> extends Iterable<Entry<Integer, Instantiati
     int highestPriority();
 
     /**
-     * Gets all priorities in the hierarchy, in ascending order.
+     * Returns a read-only view of the priorities in ascending order.
      *
      * @return All priorities.
      */
     SortedSet<Integer> priorities();
 
     /**
-     * Returns the map of providers, where the key is the priority, and the value is the provider.
+     * Returns a read-only map of providers, where the key is the priority, and the value is the provider.
      * The map is sorted in descending order, meaning the highest priority is the first entry.
      *
      * @return the map of providers

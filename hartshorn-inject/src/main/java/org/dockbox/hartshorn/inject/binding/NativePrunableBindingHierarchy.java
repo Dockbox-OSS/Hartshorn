@@ -43,17 +43,17 @@ public class NativePrunableBindingHierarchy<C> extends AbstractBindingHierarchy<
 
     @Override
     public boolean prune(int priority) {
-        return this.priorityProviders().remove(priority) != null;
+        return this.mutableProviders().remove(priority) != null;
     }
 
     @Override
     public int pruneAbove(int priority) {
-        return this.clearRange(this.priorityProviders().headMap(priority, false));
+        return this.clearRange(this.mutableProviders().headMap(priority, false));
     }
 
     @Override
     public int pruneBelow(int priority) {
-        return this.clearRange(this.priorityProviders().tailMap(priority, false));
+        return this.clearRange(this.mutableProviders().tailMap(priority, false));
     }
 
     private int clearRange(NavigableMap<Integer, InstantiationStrategy<C>> range) {
