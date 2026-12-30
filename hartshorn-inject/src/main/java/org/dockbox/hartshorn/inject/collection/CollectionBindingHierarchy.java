@@ -16,11 +16,8 @@
 
 package org.dockbox.hartshorn.inject.collection;
 
-import java.util.HashSet;
 import java.util.Map;
-import java.util.Set;
 import org.dockbox.hartshorn.inject.ComponentKey;
-import org.dockbox.hartshorn.inject.annotations.Priority;
 import org.dockbox.hartshorn.inject.binding.AbstractBindingHierarchy;
 import org.dockbox.hartshorn.inject.binding.BindingHierarchy;
 import org.dockbox.hartshorn.inject.provider.InstantiationStrategy;
@@ -47,29 +44,20 @@ public class CollectionBindingHierarchy<T> extends AbstractBindingHierarchy<Comp
     @Override
     public CollectionBindingHierarchy<T> merge(BindingHierarchy<ComponentCollection<T>> hierarchy) {
         CollectionBindingHierarchy<T> merged = new CollectionBindingHierarchy<>(this.key());
-        Set<CollectionInstantiationStrategy<T>> strategies = new HashSet<>();
-        // Collect strategies from current instance
-        for (Map.Entry<Integer, InstantiationStrategy<ComponentCollection<T>>> entry : this) {
-            strategies.add((CollectionInstantiationStrategy<T>) entry.getValue());
-        }
-        // Collect and merge strategies from given instance
+        merged.mergeProviders(this);
+        merged.mergeProviders(hierarchy);
+        return merged;
+    }
+
+    private void mergeProviders(BindingHierarchy<ComponentCollection<T>> hierarchy) {
         for (Map.Entry<Integer, InstantiationStrategy<ComponentCollection<T>>> entry : hierarchy) {
             if (entry.getValue() instanceof CollectionInstantiationStrategy<T> collectionStrategy) {
-                Set<InstantiationStrategy<T>> providers = new HashSet<>(collectionStrategy.providers());
-                for (CollectionInstantiationStrategy<T> strategy : strategies) {
-                    providers.addAll(strategy.providers());
-                }
-                // New strategy to prevent modifications to original hierarchies
-                var strategy = new CollectionInstantiationStrategy<T>(Priority.DEFAULT_PRIORITY);
-                strategy.addAll(providers);
-                strategies.add(strategy);
+                this.get(entry.getKey()).get().addAll(collectionStrategy.providers());
             } else {
                 throw new IllegalArgumentException("Only CollectionInstantiationStrategy instances can be merged"
                         + " into a CollectionBindingHierarchy");
             }
         }
-        strategies.forEach(merged::add);
-        return merged;
     }
 
     @Override
