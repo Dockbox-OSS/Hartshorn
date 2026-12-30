@@ -16,6 +16,14 @@
 
 package org.dockbox.hartshorn.test;
 
+import java.lang.annotation.Annotation;
+import java.lang.reflect.AnnotatedElement;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
 import org.dockbox.hartshorn.inject.ComponentKey;
 import org.dockbox.hartshorn.inject.ComponentKeyResolver;
 import org.dockbox.hartshorn.inject.ImmutableInjectorConfiguration;
@@ -55,15 +63,6 @@ import org.dockbox.hartshorn.util.introspect.view.TypeView;
 import org.dockbox.hartshorn.util.types.TypeUtils;
 import org.jspecify.annotations.Nullable;
 
-import java.lang.annotation.Annotation;
-import java.lang.reflect.AnnotatedElement;
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Set;
-import java.util.stream.Collectors;
-
 /**
  * Customizer for the {@link StandardApplicationContextFactory} that configures the application
  * context for integration tests.
@@ -74,8 +73,7 @@ import java.util.stream.Collectors;
  *
  * @author Guus Lieben
  */
-public record IntegrationTestApplicationFactoryCustomizer(
-        IntegrationTestContext<?> context)
+public record IntegrationTestApplicationFactoryCustomizer(IntegrationTestContext<?> context)
         implements Customizer<StandardApplicationContextFactory.Configurer> {
 
     /**
@@ -97,8 +95,7 @@ public record IntegrationTestApplicationFactoryCustomizer(
             @Nullable T testInstance,
             List<AnnotatedElement> testComponentSources,
             TestApplicationCustomizer applicationCustomizer,
-            HartshornIntegrationTest integrationTestDecorator
-    ) {}
+            HartshornIntegrationTest integrationTestDecorator) {}
 
     private static final ObjectFactory OBJECT_FACTORY = new ReflectionObjectFactory();
 
@@ -137,7 +134,8 @@ public record IntegrationTestApplicationFactoryCustomizer(
                     propertyRegistryFactory -> {
                         propertyRegistryFactory.profileNameResolver(new CompositeProfileNameResolver(
                                 new FromPropertyProfileNameResolver(),
-                                new FromTestAnnotationProfileNameResolver(this.context().testComponentSources())));
+                                new FromTestAnnotationProfileNameResolver(
+                                        this.context().testComponentSources())));
                     }));
 
             registerTestResources(environment);
@@ -153,7 +151,10 @@ public record IntegrationTestApplicationFactoryCustomizer(
     }
 
     private void configureDefaultBindings(ApplicationContext applicationContext, Binder binder) {
-        TypeView<?> testType = applicationContext.environment().introspector().introspect(this.context().testClass());
+        TypeView<?> testType = applicationContext
+                .environment()
+                .introspector()
+                .introspect(this.context().testClass());
         TypeFieldsIntrospector<?> fields = testType.fields();
 
         ComponentKeyResolver resolver = applicationContext.environment().componentKeyResolver();
@@ -228,8 +229,7 @@ public record IntegrationTestApplicationFactoryCustomizer(
         registerStandaloneComponents(constructor, element);
     }
 
-    private void registerProcessors(
-            StandardApplicationContextFactory.Configurer constructor) {
+    private void registerProcessors(StandardApplicationContextFactory.Configurer constructor) {
         HartshornIntegrationTest testDecorator = this.context().integrationTestDecorator();
         constructor.componentPreProcessors(
                 config -> config.addAll(this.instantiateAll(List.of(testDecorator.componentPreProcessors()))));

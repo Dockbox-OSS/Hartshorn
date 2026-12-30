@@ -116,7 +116,7 @@ public class InjectPopulationStrategy extends AbstractComponentPopulationStrateg
                 } else {
                     throw new ComponentResolutionException(
                             "Failed to resolve injection point "
-                                    + injectionPoint.injectionPoint().qualifiedName()
+                                    + injectionPoint.annotatedElement().qualifiedName()
                                     + ", expected type "
                                     + injectionPoint.type().type().getName()
                                     + " but got "
@@ -127,7 +127,7 @@ public class InjectPopulationStrategy extends AbstractComponentPopulationStrateg
         }
 
         ComponentKey<?> componentKey =
-                this.componentKeyResolver.resolve(injectionPoint.injectionPoint(), context.scope());
+                this.componentKeyResolver.resolve(injectionPoint.annotatedElement(), context.scope());
         ComponentRequestContext requestContext = ComponentRequestContext.createForInjectionPoint(injectionPoint);
         Object component = this.componentProvider.get(componentKey, requestContext);
 

@@ -16,12 +16,11 @@
 
 package org.dockbox.hartshorn.test.mocking;
 
-import org.dockbox.hartshorn.inject.annotations.configuration.Configuration;
-
 import java.lang.annotation.ElementType;
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
+import org.dockbox.hartshorn.inject.annotations.configuration.Configuration;
 
 /**
  * Annotation to mark a field as a spy component. A spy component can only wrap existing components,
@@ -34,5 +33,4 @@ import java.lang.annotation.Target;
  */
 @Target(ElementType.FIELD)
 @Retention(RetentionPolicy.RUNTIME)
-public @interface SpyComponent {
-}
+public @interface SpyComponent {}

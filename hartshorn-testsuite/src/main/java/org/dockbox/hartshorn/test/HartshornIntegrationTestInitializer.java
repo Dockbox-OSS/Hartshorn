@@ -16,6 +16,13 @@
 
 package org.dockbox.hartshorn.test;
 
+import java.lang.reflect.AnnotatedElement;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Objects;
+import java.util.SequencedCollection;
+import java.util.stream.Collectors;
 import org.dockbox.hartshorn.context.SimpleSingleElementContext;
 import org.dockbox.hartshorn.inject.ObjectFactory;
 import org.dockbox.hartshorn.inject.ReflectionObjectFactory;
@@ -31,14 +38,6 @@ import org.dockbox.hartshorn.test.junit.HartshornJUnitIntegrationTestBootstrapCa
 import org.dockbox.hartshorn.util.configure.Customizer;
 import org.dockbox.hartshorn.util.option.Option;
 import org.jspecify.annotations.NonNull;
-
-import java.lang.reflect.AnnotatedElement;
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.List;
-import java.util.Objects;
-import java.util.SequencedCollection;
-import java.util.stream.Collectors;
 
 /**
  * Initializes the test environment for integration tests. This class is responsible for invoking
@@ -129,8 +128,7 @@ public class HartshornIntegrationTestInitializer {
                     testInstance,
                     testComponentSources,
                     applicationCustomizer,
-                    testClass.getAnnotation(HartshornIntegrationTest.class)
-            );
+                    testClass.getAnnotation(HartshornIntegrationTest.class));
             var customizer = new IntegrationTestApplicationFactoryCustomizer(context);
             builder.applicationContextFactory(StandardApplicationContextFactory.create(factory -> {
                 customizer.configure(factory);

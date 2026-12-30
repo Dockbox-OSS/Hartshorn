@@ -93,7 +93,7 @@ public abstract class AbstractComponentPopulationStrategy implements ComponentPo
                 if (this.shouldRequire(point)) {
                     throw new ComponentResolutionException(
                             "Could not resolve value for injection point "
-                                    + point.injectionPoint().qualifiedName(),
+                                    + point.annotatedElement().qualifiedName(),
                             e);
                 } else {
                     // Ignore the object if it cannot be resolved and is not required
@@ -103,7 +103,7 @@ public abstract class AbstractComponentPopulationStrategy implements ComponentPo
 
             if (object == null && this.shouldRequire(point)) {
                 throw new ComponentRequiredException("Injection point "
-                        + point.injectionPoint().qualifiedName() + " is required, but could not be provided");
+                        + point.annotatedElement().qualifiedName() + " is required, but could not be provided");
             }
             objectsToInject.add(object);
         }

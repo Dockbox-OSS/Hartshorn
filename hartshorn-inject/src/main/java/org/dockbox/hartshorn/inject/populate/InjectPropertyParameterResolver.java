@@ -53,14 +53,14 @@ public class InjectPropertyParameterResolver implements InjectParameterResolver 
 
     @Override
     public boolean accepts(InjectionPoint injectionPoint, PopulateComponentContext<?> context) {
-        return injectionPoint.injectionPoint().annotations().has(PropertyValue.class);
+        return injectionPoint.annotatedElement().annotations().has(PropertyValue.class);
     }
 
     @Override
     public Object resolve(InjectionPoint injectionPoint, PopulateComponentContext<?> context) {
         PropertyRegistry propertyRegistry = context.application().environment().propertyRegistry();
         PropertyValue propertyValueAnnotation = injectionPoint
-                .injectionPoint()
+                .annotatedElement()
                 .annotations()
                 .get(PropertyValue.class)
                 .get();

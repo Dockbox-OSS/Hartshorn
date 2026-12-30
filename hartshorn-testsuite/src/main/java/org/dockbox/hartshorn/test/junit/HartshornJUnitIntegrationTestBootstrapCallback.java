@@ -16,14 +16,13 @@
 
 package org.dockbox.hartshorn.test.junit;
 
+import java.lang.reflect.AnnotatedElement;
+import java.lang.reflect.Method;
 import org.dockbox.hartshorn.launchpad.ApplicationContext;
 import org.dockbox.hartshorn.test.HartshornIntegrationTestInitializer;
 import org.junit.jupiter.api.extension.BeforeAllCallback;
 import org.junit.jupiter.api.extension.BeforeEachCallback;
 import org.junit.jupiter.api.extension.ExtensionContext;
-
-import java.lang.reflect.AnnotatedElement;
-import java.lang.reflect.Method;
 
 /**
  * A callback that initializes the Hartshorn application context before a test lifecycle has been

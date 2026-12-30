@@ -43,7 +43,7 @@ public class MockComponentProviderStrategy implements ComponentProviderStrategy 
         if (requestContext.isForInjectionPoint()) {
             priority = requestContext
                     .injectionPoint()
-                    .injectionPoint()
+                    .annotatedElement()
                     .annotations()
                     .get(Priority.class)
                     .map(Priority::value)
