@@ -95,7 +95,8 @@ public class HierarchyBindingFunction<T> implements AliasBindingFunction<T> {
     protected BindingHierarchy<T> hierarchy() {
         if (this.scopeKey != null && !this.moduleContext.isApplicationScope(this.scopeKey)) {
             return this.moduleContext.hierarchy(
-                    this.scopeKey, this.hierarchy.key().mutable().scope(this.scope).build());
+                    this.scopeKey,
+                    this.hierarchy.key().mutable().scope(this.scope).build());
         } else {
             return this.hierarchy;
         }
@@ -180,7 +181,8 @@ public class HierarchyBindingFunction<T> implements AliasBindingFunction<T> {
                     .formatted(this.hierarchy().key()));
         }
         ComponentKey<? extends T> key = this.buildComponentKey(type);
-        return this.add(PrototypeConstructorInstantiationStrategy.<T>forPrototype(key).priority(this.priority));
+        return this.add(
+                PrototypeConstructorInstantiationStrategy.<T>forPrototype(key).priority(this.priority));
     }
 
     @NonNull
@@ -224,7 +226,8 @@ public class HierarchyBindingFunction<T> implements AliasBindingFunction<T> {
     @Override
     public Binder lazySingleton(Class<T> type) {
         ComponentKey<? extends T> key = this.buildComponentKey(type);
-        return this.add(PrototypeConstructorInstantiationStrategy.<T>forSingleton(key).priority(this.priority));
+        return this.add(
+                PrototypeConstructorInstantiationStrategy.<T>forSingleton(key).priority(this.priority));
     }
 
     @Override

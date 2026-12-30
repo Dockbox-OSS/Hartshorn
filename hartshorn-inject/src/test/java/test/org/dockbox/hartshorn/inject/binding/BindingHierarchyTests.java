@@ -105,7 +105,8 @@ class BindingHierarchyTests {
         var installed = modules.hierarchy(scope, ComponentKey.of(String.class));
         assertThat(installed.isCompatible(alias)).isTrue();
         assertThat(installed.size()).isOne();
-        assertThat(binder.hierarchy(ComponentKey.of(String.class)).isCompatible(alias)).isFalse();
+        assertThat(binder.hierarchy(ComponentKey.of(String.class)).isCompatible(alias))
+                .isFalse();
     }
 
     @Test
@@ -202,7 +203,8 @@ class BindingHierarchyTests {
         binder.bind(LocalObject.class).priority(42).to(LocalObject.class);
         binder.bind(LocalObject.class).priority(43).lazySingleton(LocalObject.class);
 
-        assertThat(binder.hierarchy(ComponentKey.of(LocalObject.class)).priorities()).containsExactly(42, 43);
+        assertThat(binder.hierarchy(ComponentKey.of(LocalObject.class)).priorities())
+                .containsExactly(42, 43);
     }
 
     @Test
