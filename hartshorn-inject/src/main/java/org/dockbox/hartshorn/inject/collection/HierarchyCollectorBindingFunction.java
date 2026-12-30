@@ -55,14 +55,7 @@ public class HierarchyCollectorBindingFunction<T> implements CollectorBindingFun
 
     @Override
     public Binder provider(InstantiationStrategy<T> strategy) {
-        this.hierarchy
-                .get(this.priority)
-                .ofType(CollectionInstantiationStrategy.class)
-                .peek(collector -> collector.add(strategy))
-                .orElseThrow(() -> {
-                    return new IllegalStateException("Cannot add provider to collection hierarchy: "
-                            + "No collection provider found at priority " + this.priority);
-                });
+        CollectionBindingHierarchy.getOrCreate(this.hierarchy, this.priority).add(strategy);
         return this.binder;
     }
 

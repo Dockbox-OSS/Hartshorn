@@ -50,6 +50,17 @@ class BindingHierarchyTests {
     }
 
     @Test
+    void inspectingAMissingCollectionPriorityDoesNotRegisterIt() {
+        var hierarchy = new CollectionBindingHierarchy<>(ComponentKey.collect(String.class));
+        assertThat(hierarchy.get(42).absent()).isTrue();
+        assertThat(hierarchy.size()).isZero();
+
+        var strategy = hierarchy.getOrCreate(42);
+        assertThat(hierarchy.getOrCreate(42)).isSameAs(strategy);
+        assertThat(hierarchy.highestPriority()).isEqualTo(42);
+    }
+
+    @Test
     void installedBindingsKeepAliasesInTheChildScope() throws IllegalScopeException {
         var binder = new TestHierarchicalBinder();
         var scope = DirectScopeKey.of(Scope.class);
@@ -172,8 +183,8 @@ class BindingHierarchyTests {
         int priority = Priority.DEFAULT_PRIORITY;
         var local = new SingletonInstantiationStrategy<>("child", priority);
         var global = new SingletonInstantiationStrategy<>("parent", priority);
-        child.get(priority).get().add(local);
-        parent.get(priority).get().add(global);
+        child.getOrCreate(priority).add(local);
+        parent.getOrCreate(priority).add(global);
 
         var merged = child.merge(parent);
         assertThat(merged.get(priority).get().providers()).containsExactlyInAnyOrder(local, global);
@@ -192,8 +203,8 @@ class BindingHierarchyTests {
         var parent = new CollectionBindingHierarchy<>(key);
         var local = new SingletonInstantiationStrategy<>("child", 1);
         var global = new SingletonInstantiationStrategy<>("parent", 2);
-        child.get(1).get().add(local);
-        parent.get(2).get().add(global);
+        child.getOrCreate(1).add(local);
+        parent.getOrCreate(2).add(global);
 
         var merged = child.merge(parent);
         assertThat(merged.priorityProviders()).containsOnlyKeys(1, 2);
