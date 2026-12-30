@@ -65,6 +65,8 @@ public class MockComponentTests {
 
     @Test
     void testGreeter() {
+        // Greeter should be singleton instance, thus shared with HellWorlder. If the mock is
+        // prototyped instead, this will result in a null response inside .greet().
         when(this.greeter.greeting()).thenReturn("Hello, mock!");
         this.helloWorlder.greet();
         verify(this.greeter, times(1)).greeting();
