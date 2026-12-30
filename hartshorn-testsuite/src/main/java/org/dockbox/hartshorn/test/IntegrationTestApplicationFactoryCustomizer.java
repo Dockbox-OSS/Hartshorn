@@ -16,14 +16,6 @@
 
 package org.dockbox.hartshorn.test;
 
-import java.lang.annotation.Annotation;
-import java.lang.reflect.AnnotatedElement;
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Set;
-import java.util.stream.Collectors;
 import org.dockbox.hartshorn.inject.ComponentKey;
 import org.dockbox.hartshorn.inject.ComponentKeyResolver;
 import org.dockbox.hartshorn.inject.ImmutableInjectorConfiguration;
@@ -61,21 +53,52 @@ import org.dockbox.hartshorn.util.introspect.TypeFieldsIntrospector;
 import org.dockbox.hartshorn.util.introspect.view.FieldView;
 import org.dockbox.hartshorn.util.introspect.view.TypeView;
 import org.dockbox.hartshorn.util.types.TypeUtils;
+import org.jspecify.annotations.Nullable;
+
+import java.lang.annotation.Annotation;
+import java.lang.reflect.AnnotatedElement;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
  * Customizer for the {@link StandardApplicationContextFactory} that configures the application
  * context for integration tests.
  *
- * @param testClass the test class
- * @param testComponentSources the component sources to use for the test
- * @param applicationCustomizer the customizer for the test application
+ * @param context the integration test context describing the test setup
+ *
+ * @since 0.7.0
+ *
+ * @author Guus Lieben
  */
 public record IntegrationTestApplicationFactoryCustomizer(
-        Class<?> testClass,
-        Object testInstance,
-        List<AnnotatedElement> testComponentSources,
-        TestApplicationCustomizer applicationCustomizer)
+        IntegrationTestContext<?> context)
         implements Customizer<StandardApplicationContextFactory.Configurer> {
+
+    /**
+     * Integration test context containing information about the test setup.
+     *
+     * @param testClass the test class being executed
+     * @param testInstance the instance of the test class being executed
+     * @param testComponentSources all annotated elements that serve as potential configuration sources
+     * @param applicationCustomizer the customizer for the test application
+     * @param integrationTestDecorator the decorator for the integration test
+     * @param <T> the type of the test class being executed
+     *
+     * @since 0.8.0
+     *
+     * @author Guus Lieben
+     */
+    public record IntegrationTestContext<T>(
+            Class<T> testClass,
+            @Nullable T testInstance,
+            List<AnnotatedElement> testComponentSources,
+            TestApplicationCustomizer applicationCustomizer,
+            HartshornIntegrationTest integrationTestDecorator
+    ) {}
 
     private static final ObjectFactory OBJECT_FACTORY = new ReflectionObjectFactory();
 
@@ -86,7 +109,7 @@ public record IntegrationTestApplicationFactoryCustomizer(
                 injector.disableBanner();
                 injector.enableBatchMode();
                 injector.showStacktraces();
-                this.applicationCustomizer.customizeInjector(injector);
+                this.context().applicationCustomizer().customizeInjector(injector);
             }));
 
             environment.applicationFSProvider(new TemporaryFileSystemProvider());
@@ -102,7 +125,7 @@ public record IntegrationTestApplicationFactoryCustomizer(
                                 .add(new MockComponentProviderStrategy());
                     });
                 }));
-                this.applicationCustomizer.customizeApplication(application);
+                this.context().applicationCustomizer().customizeApplication(application);
             }));
 
             environment.injectionPointsResolver(ContextualInitializer.defer(
@@ -114,15 +137,15 @@ public record IntegrationTestApplicationFactoryCustomizer(
                     propertyRegistryFactory -> {
                         propertyRegistryFactory.profileNameResolver(new CompositeProfileNameResolver(
                                 new FromPropertyProfileNameResolver(),
-                                new FromTestAnnotationProfileNameResolver(this.testComponentSources)));
+                                new FromTestAnnotationProfileNameResolver(this.context().testComponentSources())));
                     }));
 
             registerTestResources(environment);
 
-            this.applicationCustomizer.customizeEnvironment(environment);
+            this.context().applicationCustomizer().customizeEnvironment(environment);
         }));
 
-        for (AnnotatedElement element : this.testComponentSources) {
+        for (AnnotatedElement element : this.context().testComponentSources()) {
             this.customizeWithComponentSource(constructor, element);
         }
 
@@ -130,7 +153,7 @@ public record IntegrationTestApplicationFactoryCustomizer(
     }
 
     private void configureDefaultBindings(ApplicationContext applicationContext, Binder binder) {
-        TypeView<?> testType = applicationContext.environment().introspector().introspect(this.testClass);
+        TypeView<?> testType = applicationContext.environment().introspector().introspect(this.context().testClass());
         TypeFieldsIntrospector<?> fields = testType.fields();
 
         ComponentKeyResolver resolver = applicationContext.environment().componentKeyResolver();
@@ -171,8 +194,7 @@ public record IntegrationTestApplicationFactoryCustomizer(
     }
 
     private void customizeModuleActivators(StandardApplicationContextFactory.Configurer constructor) {
-        HartshornIntegrationTest testDecorator = this.testClass.getAnnotation(HartshornIntegrationTest.class);
-        Class<?> next = this.testClass;
+        Class<?> next = this.context().testClass();
         Set<Annotation> moduleActivators = new HashSet<>();
         while (next != null) {
             Arrays.stream(next.getAnnotations())
@@ -183,7 +205,7 @@ public record IntegrationTestApplicationFactoryCustomizer(
         }
         constructor.moduleActivators(activators -> {
             activators.addAll(moduleActivators);
-            if (testDecorator.enableMocking()) {
+            if (this.context().integrationTestDecorator().enableMocking()) {
                 activators.add(TypeUtils.annotation(UseMocking.class));
             }
         });
@@ -191,9 +213,9 @@ public record IntegrationTestApplicationFactoryCustomizer(
 
     private void customizeWithComponentSource(
             StandardApplicationContextFactory.Configurer constructor, AnnotatedElement element) {
-        HartshornIntegrationTest testDecorator = element.getAnnotation(HartshornIntegrationTest.class);
+        HartshornIntegrationTest testDecorator = this.context().integrationTestDecorator();
         if (testDecorator != null) {
-            this.registerProcessors(constructor, testDecorator);
+            this.registerProcessors(constructor);
             constructor.includePackages(config -> {
                 config.addAll(testDecorator.includePackages());
             });
@@ -207,7 +229,8 @@ public record IntegrationTestApplicationFactoryCustomizer(
     }
 
     private void registerProcessors(
-            StandardApplicationContextFactory.Configurer constructor, HartshornIntegrationTest testDecorator) {
+            StandardApplicationContextFactory.Configurer constructor) {
+        HartshornIntegrationTest testDecorator = this.context().integrationTestDecorator();
         constructor.componentPreProcessors(
                 config -> config.addAll(this.instantiateAll(List.of(testDecorator.componentPreProcessors()))));
         constructor.componentPostProcessors(
@@ -217,7 +240,7 @@ public record IntegrationTestApplicationFactoryCustomizer(
     }
 
     private void registerTestResources(ConfigurableApplicationEnvironment.Configurer environment) {
-        Set<String> includedResources = this.testComponentSources.stream()
+        Set<String> includedResources = this.context().testComponentSources().stream()
                 .flatMap(source -> Arrays.stream(source.getAnnotations()))
                 .map(Annotation::annotationType)
                 .distinct()
@@ -225,7 +248,7 @@ public record IntegrationTestApplicationFactoryCustomizer(
                 .map(annotation -> annotation.getAnnotation(TestResourceStrategy.class))
                 .flatMap(strategy -> Arrays.stream(strategy.value()))
                 .map(OBJECT_FACTORY::create)
-                .flatMap(locator -> this.testComponentSources.stream()
+                .flatMap(locator -> this.context().testComponentSources().stream()
                         .flatMap(source -> locator.locateTestResources(source).stream()))
                 .collect(Collectors.toUnmodifiableSet());
 
