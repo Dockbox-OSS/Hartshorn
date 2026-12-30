@@ -25,9 +25,11 @@ import org.dockbox.hartshorn.inject.annotations.Priority;
 import org.dockbox.hartshorn.inject.binding.BindingHierarchy;
 import org.dockbox.hartshorn.inject.binding.HierarchicalBinder;
 import org.dockbox.hartshorn.inject.binding.NativePrunableBindingHierarchy;
+import org.dockbox.hartshorn.inject.collection.CollectionBindingHierarchy;
 import org.dockbox.hartshorn.inject.provider.CompositeInstantiationStrategy;
 import org.dockbox.hartshorn.inject.provider.InstantiationStrategy;
 import org.dockbox.hartshorn.inject.provider.PrototypeConstructorInstantiationStrategy;
+import org.dockbox.hartshorn.inject.provider.SingletonInstantiationStrategy;
 import org.dockbox.hartshorn.util.option.Option;
 import org.junit.jupiter.api.Test;
 
@@ -35,6 +37,43 @@ class BindingHierarchyTests {
 
     private HierarchicalBinder binder() {
         return new TestHierarchicalBinder();
+    }
+
+    @Test
+    void mergingCollectionsCombinesProvidersWithoutModifyingSources() {
+        var key = ComponentKey.collect(String.class);
+        var child = new CollectionBindingHierarchy<>(key);
+        var parent = new CollectionBindingHierarchy<>(key);
+        int priority = Priority.DEFAULT_PRIORITY;
+        var local = new SingletonInstantiationStrategy<>("child", priority);
+        var global = new SingletonInstantiationStrategy<>("parent", priority);
+        child.get(priority).get().add(local);
+        parent.get(priority).get().add(global);
+
+        var merged = child.merge(parent);
+        assertThat(merged.get(priority).get().providers()).containsExactlyInAnyOrder(local, global);
+        var repeated = merged.merge(parent);
+        assertThat(repeated.get(priority).get().providers()).containsExactlyInAnyOrder(local, global);
+
+        merged.get(priority).get().clear();
+        assertThat(child.get(priority).get().providers()).containsExactly(local);
+        assertThat(parent.get(priority).get().providers()).containsExactly(global);
+    }
+
+    @Test
+    void mergingCollectionsKeepsDistinctPrioritiesSeparate() {
+        var key = ComponentKey.collect(String.class);
+        var child = new CollectionBindingHierarchy<>(key);
+        var parent = new CollectionBindingHierarchy<>(key);
+        var local = new SingletonInstantiationStrategy<>("child", 1);
+        var global = new SingletonInstantiationStrategy<>("parent", 2);
+        child.get(1).get().add(local);
+        parent.get(2).get().add(global);
+
+        var merged = child.merge(parent);
+        assertThat(merged.priorityProviders()).containsOnlyKeys(1, 2);
+        assertThat(merged.get(1).get().providers()).containsExactly(local);
+        assertThat(merged.get(2).get().providers()).containsExactly(global);
     }
 
     @Test

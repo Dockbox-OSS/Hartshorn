@@ -245,21 +245,6 @@ public class HierarchyCache {
             }
         }
 
-        if (key.scope().present() && InjectorUtilities.includeParentScope(key, this.configuration)) {
-            ComponentKey<ComponentCollection<T>> unscopedKey = key.mutable()
-                    // Need to drop the scope, otherwise we risk the global binder being an
-                    // orchestrator which delegates based on the scope of the key, which would
-                    // defeat the point of attempting a top-level lookup.
-                    .scope(null)
-                    .build();
-            var globalHierarchy = this.globalBinder.hierarchy(unscopedKey);
-            while (globalHierarchy instanceof BindingHierarchyWrapper<ComponentCollection<T>> wrapper) {
-                globalHierarchy = wrapper.delegate();
-            }
-            if (globalHierarchy instanceof CollectionBindingHierarchy<T> collectionBindingHierarchy) {
-                composedHierarchy = composedHierarchy.merge(collectionBindingHierarchy);
-            }
-        }
         return composedHierarchy;
     }
 }
