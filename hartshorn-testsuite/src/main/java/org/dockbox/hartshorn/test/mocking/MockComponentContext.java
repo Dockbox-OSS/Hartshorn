@@ -25,12 +25,33 @@ import org.dockbox.hartshorn.inject.provider.LifecycleType;
 import org.dockbox.hartshorn.util.introspect.view.FieldView;
 import org.dockbox.hartshorn.util.option.Option;
 
+/**
+ * Context for managing mock components within the application.
+ *
+ * @since 0.8.0
+ *
+ * @author Guus Lieben
+ */
 public class MockComponentContext extends DefaultContext {
 
     public static final ContextKey<MockComponentContext> CONTEXT_KEY = ContextKey.builder(MockComponentContext.class)
             .fallback(MockComponentContext::new)
             .build();
 
+    /**
+     * Definition of a mock component within the context.
+     *
+     * @param componentKey the key of the component being mocked
+     * @param priority the priority of the mock
+     * @param definition the field definition of the mock
+     * @param mockType the type of mock (MOCK or SPY)
+     * @param lifecycle the lifecycle of the mock component
+     * @param <T> the type of the component being mocked
+     *
+     * @since 0.8.0
+     *
+     * @author Guus Lieben
+     */
     public record ComponentDefinition<T>(
             ComponentKey<T> componentKey,
             int priority,
@@ -38,21 +59,55 @@ public class MockComponentContext extends DefaultContext {
             MockType mockType,
             LifecycleType lifecycle) {}
 
+    /**
+     * Types of mock components.
+     *
+     * @since 0.8.0
+     *
+     * @author Guus Lieben
+     */
     public enum MockType {
+        /**
+         * Mock component, mocking the behavior of the original component without invoking its real implementation.
+         */
         MOCK,
+        /**
+         * Spy component, partially mocking the behavior of the original component while still invoking its real
+         * implementation.
+         */
         SPY,
     }
 
     private final Set<ComponentDefinition<?>> mocks = new HashSet<>();
 
+    /**
+     * Adds a mock component definition to the context.
+     *
+     * @param mock the mock component definition to add
+     */
     public void addMock(ComponentDefinition<?> mock) {
         this.mocks.add(mock);
     }
 
+    /**
+     * Retrieves all mock component definitions in the context.
+     *
+     * @return an unmodifiable set of mock component definitions
+     */
     public Set<ComponentDefinition<?>> mocks() {
         return Set.copyOf(this.mocks);
     }
 
+    /**
+     * Checks if a mock component with the specified key, priority, and mock type exists in the context.
+     *
+     * @param componentKey the key of the component being mocked
+     * @param priority the priority of the mock
+     * @param mockType the type of mock (MOCK or SPY)
+     * @param <T> the type of the component being mocked
+     *
+     * @return true if a matching mock exists, false otherwise
+     */
     public <T> boolean containsMock(ComponentKey<T> componentKey, int priority, MockType mockType) {
         return this.mocks.stream()
                 .anyMatch(mock -> mock.priority() == priority
@@ -60,6 +115,15 @@ public class MockComponentContext extends DefaultContext {
                         && mock.mockType() == mockType);
     }
 
+    /**
+     * Retrieves a mock component definition with the specified key and priority from the context.
+     *
+     * @param componentKey the key of the component being mocked
+     * @param priority the priority of the mock
+     * @param <T> the type of the component being mocked
+     *
+     * @return an {@link Option} containing the matching mock component definition, or empty if none found
+     */
     public <T> Option<ComponentDefinition<T>> getMock(ComponentKey<T> componentKey, int priority) {
         return this.mocks.stream()
                 .filter(mock ->

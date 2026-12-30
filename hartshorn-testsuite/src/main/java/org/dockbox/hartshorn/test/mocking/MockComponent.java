@@ -37,5 +37,12 @@ import org.dockbox.hartshorn.inject.provider.LifecycleType;
 @Retention(RetentionPolicy.RUNTIME)
 @Inject
 public @interface MockComponent {
+
+    /**
+     * The lifecycle type of the mock component. Note that prototype components can be difficult to configure, as they
+     * are created each time they are requested, thus requiring post-processing for each instance.
+     *
+     * @return the lifecycle type
+     */
     LifecycleType value() default LifecycleType.SINGLETON;
 }
