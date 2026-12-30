@@ -22,9 +22,12 @@ import java.util.Map.Entry;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.assertj.core.api.InstanceOfAssertFactories;
 import org.dockbox.hartshorn.inject.ComponentKey;
+import org.dockbox.hartshorn.inject.SimpleComponentKeyMatcher;
 import org.dockbox.hartshorn.inject.annotations.Priority;
 import org.dockbox.hartshorn.inject.binding.BindingHierarchy;
+import org.dockbox.hartshorn.inject.binding.DefaultBindingAliasNormalizer;
 import org.dockbox.hartshorn.inject.binding.HierarchicalBinder;
+import org.dockbox.hartshorn.inject.binding.HierarchyBindingFunction;
 import org.dockbox.hartshorn.inject.binding.NativePrunableBindingHierarchy;
 import org.dockbox.hartshorn.inject.binding.SubscribableBindingHierarchy;
 import org.dockbox.hartshorn.inject.collection.CollectionBindingHierarchy;
@@ -32,6 +35,7 @@ import org.dockbox.hartshorn.inject.provider.CompositeInstantiationStrategy;
 import org.dockbox.hartshorn.inject.provider.InstantiationStrategy;
 import org.dockbox.hartshorn.inject.provider.PrototypeConstructorInstantiationStrategy;
 import org.dockbox.hartshorn.inject.provider.SingletonInstantiationStrategy;
+import org.dockbox.hartshorn.inject.provider.singleton.ConcurrentSingletonCache;
 import org.dockbox.hartshorn.util.option.Option;
 import org.junit.jupiter.api.Test;
 
@@ -39,6 +43,27 @@ class BindingHierarchyTests {
 
     private HierarchicalBinder binder() {
         return new TestHierarchicalBinder();
+    }
+
+    @Test
+    void unprocessedSingletonsAreCachedUnderTheirAliases() {
+        var binder = new TestHierarchicalBinder();
+        var key = ComponentKey.of(String.class);
+        var alias = ComponentKey.of(CharSequence.class);
+        var hierarchy = new SubscribableBindingHierarchy<>(new NativePrunableBindingHierarchy<>(key), ignored -> {});
+        var cache = new ConcurrentSingletonCache(SimpleComponentKeyMatcher.create(binder.configuration()));
+        var binding = new HierarchyBindingFunction<>(
+                hierarchy,
+                binder,
+                cache,
+                binder.scope(),
+                binder.resolveScopeModuleContext().get(),
+                new DefaultBindingAliasNormalizer());
+
+        binding.alias(alias).processAfterInitialization(false).singleton("value");
+
+        assertThat(hierarchy.aliases()).contains(alias);
+        assertThat(cache.contains(alias)).isTrue();
     }
 
     @Test

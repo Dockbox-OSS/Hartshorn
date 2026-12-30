@@ -74,7 +74,7 @@ public class SubscribableBindingHierarchy<C>
 
     @Override
     public Set<ComponentKey<? super C>> aliases() {
-        return Set.of();
+        return this.real().aliases();
     }
 
     @Override
