@@ -70,14 +70,20 @@ public class AliasableBindingHierarchyAdapter<C> implements AliasableBindingHier
 
     @Override
     public AliasableBindingHierarchy<C> merge(BindingHierarchy<C> hierarchy) {
-        return this.currentOrNextAdapter(this.delegate.merge(hierarchy));
+        AliasableBindingHierarchy<C> merged = this.currentOrNextAdapter(this.delegate.merge(hierarchy));
+        if (hierarchy instanceof AliasableBindingHierarchy<C> aliasable) {
+            aliasable.aliases().forEach(merged::alias);
+        }
+        return merged;
     }
 
     private AliasableBindingHierarchy<C> currentOrNextAdapter(BindingHierarchy<C> hierarchy) {
         if (hierarchy == this.delegate) {
             return this;
         } else {
-            return new AliasableBindingHierarchyAdapter<>(hierarchy);
+            var adapter = new AliasableBindingHierarchyAdapter<>(hierarchy);
+            adapter.aliases.addAll(this.aliases);
+            return adapter;
         }
     }
 

@@ -24,6 +24,7 @@ import org.assertj.core.api.InstanceOfAssertFactories;
 import org.dockbox.hartshorn.inject.ComponentKey;
 import org.dockbox.hartshorn.inject.SimpleComponentKeyMatcher;
 import org.dockbox.hartshorn.inject.annotations.Priority;
+import org.dockbox.hartshorn.inject.binding.AliasableBindingHierarchyAdapter;
 import org.dockbox.hartshorn.inject.binding.BindingHierarchy;
 import org.dockbox.hartshorn.inject.binding.DefaultBindingAliasNormalizer;
 import org.dockbox.hartshorn.inject.binding.HierarchicalBinder;
@@ -43,6 +44,24 @@ class BindingHierarchyTests {
 
     private HierarchicalBinder binder() {
         return new TestHierarchicalBinder();
+    }
+
+    @Test
+    void mergingPreservesAliasesFromBothHierarchies() {
+        var key = ComponentKey.of(String.class);
+        var left = new AliasableBindingHierarchyAdapter<>(new NativePrunableBindingHierarchy<>(key));
+        var right = new AliasableBindingHierarchyAdapter<>(new NativePrunableBindingHierarchy<>(key));
+        var sequence = ComponentKey.of(CharSequence.class);
+        var object = ComponentKey.of(Object.class);
+        left.alias(sequence);
+        right.alias(object);
+
+        var merged = left.merge(right);
+
+        assertThat(merged.isCompatible(sequence)).isTrue();
+        assertThat(merged.isCompatible(object)).isTrue();
+        assertThat(left.aliases()).containsExactly(sequence);
+        assertThat(right.aliases()).containsExactly(object);
     }
 
     @Test
