@@ -22,6 +22,7 @@ import java.util.function.Supplier;
 import org.dockbox.hartshorn.context.DefaultContext;
 import org.dockbox.hartshorn.inject.ComponentKey;
 import org.dockbox.hartshorn.inject.ContextKey;
+import org.dockbox.hartshorn.inject.binding.AliasableBindingHierarchyAdapter;
 import org.dockbox.hartshorn.inject.binding.BindingHierarchy;
 import org.dockbox.hartshorn.inject.binding.NativePrunableBindingHierarchy;
 import org.dockbox.hartshorn.inject.collection.CollectionBindingHierarchy;
@@ -97,7 +98,7 @@ public class ScopeModuleContext extends DefaultContext {
                                 new CollectionBindingHierarchy<>(TypeUtils.unchecked(key, ComponentKey.class));
                         hierarchy = TypeUtils.unchecked(collectorHierarchy, BindingHierarchy.class);
                     } else {
-                        hierarchy = new NativePrunableBindingHierarchy<>(key);
+                        hierarchy = new AliasableBindingHierarchyAdapter<>(new NativePrunableBindingHierarchy<>(key));
                     }
                     this.scopeModules.put(scope, hierarchy);
                     return hierarchy;

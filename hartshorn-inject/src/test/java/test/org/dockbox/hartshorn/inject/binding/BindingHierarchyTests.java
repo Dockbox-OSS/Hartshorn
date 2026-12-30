@@ -22,6 +22,7 @@ import java.util.Map.Entry;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.assertj.core.api.InstanceOfAssertFactories;
 import org.dockbox.hartshorn.inject.ComponentKey;
+import org.dockbox.hartshorn.inject.IllegalScopeException;
 import org.dockbox.hartshorn.inject.SimpleComponentKeyMatcher;
 import org.dockbox.hartshorn.inject.annotations.Priority;
 import org.dockbox.hartshorn.inject.binding.AliasableBindingHierarchyAdapter;
@@ -37,6 +38,8 @@ import org.dockbox.hartshorn.inject.provider.InstantiationStrategy;
 import org.dockbox.hartshorn.inject.provider.PrototypeConstructorInstantiationStrategy;
 import org.dockbox.hartshorn.inject.provider.SingletonInstantiationStrategy;
 import org.dockbox.hartshorn.inject.provider.singleton.ConcurrentSingletonCache;
+import org.dockbox.hartshorn.inject.scope.DirectScopeKey;
+import org.dockbox.hartshorn.inject.scope.Scope;
 import org.dockbox.hartshorn.util.option.Option;
 import org.junit.jupiter.api.Test;
 
@@ -44,6 +47,24 @@ class BindingHierarchyTests {
 
     private HierarchicalBinder binder() {
         return new TestHierarchicalBinder();
+    }
+
+    @Test
+    void installedBindingsKeepAliasesInTheChildScope() throws IllegalScopeException {
+        var binder = new TestHierarchicalBinder();
+        var scope = DirectScopeKey.of(Scope.class);
+        var alias = ComponentKey.of(CharSequence.class);
+        binder.bind(String.class)
+                .installTo(scope)
+                .alias(alias)
+                .processAfterInitialization(false)
+                .singleton("child");
+
+        var modules = binder.resolveScopeModuleContext().get();
+        var installed = modules.hierarchy(scope, ComponentKey.of(String.class));
+        assertThat(installed.isCompatible(alias)).isTrue();
+        assertThat(installed.size()).isOne();
+        assertThat(binder.hierarchy(ComponentKey.of(String.class)).isCompatible(alias)).isFalse();
     }
 
     @Test

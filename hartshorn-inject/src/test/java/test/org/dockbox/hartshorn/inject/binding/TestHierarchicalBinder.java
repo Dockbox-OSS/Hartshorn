@@ -36,6 +36,7 @@ import org.dockbox.hartshorn.util.option.Option;
 public class TestHierarchicalBinder extends SimpleHierarchicalBinder {
 
     private final Scope scope = ScopeAdapter.of("test-" + UUID.randomUUID());
+    private final ScopeModuleContext modules = new ScopeModuleContext(this.scope.installableScopeType());
     private HierarchyCache hierarchyCache;
 
     public TestHierarchicalBinder() {
@@ -61,7 +62,7 @@ public class TestHierarchicalBinder extends SimpleHierarchicalBinder {
 
     @Override
     protected Option<ScopeModuleContext> resolveScopeModuleContext() {
-        return Option.of(new ScopeModuleContext(this.scope.installableScopeType()));
+        return Option.of(this.modules);
     }
 
     protected InjectorConfiguration configuration() {
