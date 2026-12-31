@@ -75,7 +75,8 @@ public class HartshornIntegrationTestInitializer {
         elements.add(testClass);
 
         IntegrationTestConfiguration configuration = IntegrationTestConfiguration.resolve(elements);
-        ApplicationBuilder<?> applicationBuilder = this.prepareFactory(testClass, testInstance, elements, configuration);
+        ApplicationBuilder<?> applicationBuilder =
+                this.prepareFactory(testClass, testInstance, elements, configuration);
         ApplicationContext applicationContext = applicationBuilder.create();
 
         if (applicationContext == null) {
@@ -121,11 +122,7 @@ public class HartshornIntegrationTestInitializer {
             }
 
             var context = new IntegrationTestApplicationFactoryCustomizer.IntegrationTestContext<>(
-                    testClass,
-                    testInstance,
-                    testComponentSources,
-                    applicationCustomizer,
-                    configuration.settings());
+                    testClass, testInstance, testComponentSources, applicationCustomizer, configuration.settings());
             var customizer = new IntegrationTestApplicationFactoryCustomizer(context);
             builder.applicationContextFactory(StandardApplicationContextFactory.create(factory -> {
                 customizer.configure(factory, configuration);

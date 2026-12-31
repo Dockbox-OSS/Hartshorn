@@ -25,6 +25,7 @@ import org.dockbox.hartshorn.inject.annotations.Inject;
 import org.dockbox.hartshorn.inject.provider.LifecycleType;
 import org.dockbox.hartshorn.launchpad.ApplicationContext;
 import org.dockbox.hartshorn.test.annotations.TestComponents;
+import org.dockbox.hartshorn.util.ApplicationRuntimeException;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Nested;
@@ -57,7 +58,9 @@ public class HartshornIntegrationTestLifecycleTests {
     @AfterAll
     void eachApplicationWasCleanedOnceAndClosed() {
         assertThat(this.applications).isNotEmpty().allMatch(ApplicationContext::isClosed);
-        assertThat(this.cleaned).as("One cleanup per application").containsExactlyInAnyOrderElementsOf(this.applications);
+        assertThat(this.cleaned)
+                .as("One cleanup per application")
+                .containsExactlyInAnyOrderElementsOf(this.applications);
     }
 
     @Component(lifecycle = LifecycleType.SINGLETON)
@@ -93,7 +96,11 @@ public class HartshornIntegrationTestLifecycleTests {
         }
     }
 
-    private static class ExpectedFailure extends RuntimeException {}
+    private static class ExpectedFailure extends ApplicationRuntimeException {
+        public ExpectedFailure() {
+            super("Expected failure");
+        }
+    }
 
     @Nested
     @TestInstance(TestInstance.Lifecycle.PER_CLASS)

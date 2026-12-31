@@ -67,7 +67,8 @@ class HartshornJUnitNamespace {
     static void registerCleanupCallback(HartshornCleanupCallback callback, ExtensionContext context) {
         // Include the lifecycle ID so a method cannot append to the class's callback list.
         List<HartshornCleanupCallback> callbacks = store(context)
-                .computeIfAbsent(context.getUniqueId(), _ -> new CleanupCallbacks(new ArrayList<>()), CleanupCallbacks.class)
+                .computeIfAbsent(
+                        context.getUniqueId(), _ -> new CleanupCallbacks(new ArrayList<>()), CleanupCallbacks.class)
                 .callbacks();
         if (!callbacks.contains(callback)) {
             callbacks.add(callback);

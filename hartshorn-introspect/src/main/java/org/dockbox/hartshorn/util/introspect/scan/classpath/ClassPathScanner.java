@@ -295,7 +295,8 @@ public final class ClassPathScanner {
      * @return True if the resource should be processed, false otherwise
      */
     private boolean shouldProcessResource(boolean isClassResource, String checkedResourceName) {
-        if (!this.includePrefixes.isEmpty() && this.includePrefixes.stream().noneMatch(checkedResourceName::startsWith)) {
+        if (!this.includePrefixes.isEmpty()
+                && this.includePrefixes.stream().noneMatch(checkedResourceName::startsWith)) {
             return false;
         }
 

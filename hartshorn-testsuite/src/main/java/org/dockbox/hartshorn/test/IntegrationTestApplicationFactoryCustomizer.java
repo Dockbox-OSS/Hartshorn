@@ -100,10 +100,13 @@ public record IntegrationTestApplicationFactoryCustomizer(IntegrationTestContext
 
     @Override
     public void configure(StandardApplicationContextFactory.Configurer constructor) {
-        this.configure(constructor, new IntegrationTestConfiguration(List.of(this.context().integrationTestDecorator())));
+        this.configure(
+                constructor,
+                new IntegrationTestConfiguration(List.of(this.context().integrationTestDecorator())));
     }
 
-    void configure(StandardApplicationContextFactory.Configurer constructor, IntegrationTestConfiguration configuration) {
+    void configure(
+            StandardApplicationContextFactory.Configurer constructor, IntegrationTestConfiguration configuration) {
         constructor.environment(ConfigurableApplicationEnvironment.create(environment -> {
             environment.injectorConfiguration(ImmutableInjectorConfiguration.create(injector -> {
                 injector.disableBanner();
@@ -151,11 +154,12 @@ public record IntegrationTestApplicationFactoryCustomizer(IntegrationTestContext
             this.context().applicationCustomizer().customizeEnvironment(environment);
         }));
 
-        constructor.includePackages(config ->
-                config.addAll(configuration.combined(HartshornIntegrationTest::includePackages)));
-        constructor.excludePackages(config ->
-                config.addAll(configuration.combined(HartshornIntegrationTest::excludePackages)));
-        constructor.includeBasePackages(this.context().integrationTestDecorator().includeBasePackages());
+        constructor.includePackages(
+                config -> config.addAll(configuration.combined(HartshornIntegrationTest::includePackages)));
+        constructor.excludePackages(
+                config -> config.addAll(configuration.combined(HartshornIntegrationTest::excludePackages)));
+        constructor.includeBasePackages(
+                this.context().integrationTestDecorator().includeBasePackages());
 
         this.registerProcessors(constructor, configuration);
         for (AnnotatedElement element : this.context().testComponentSources()) {

@@ -27,26 +27,26 @@ import org.dockbox.hartshorn.util.types.TypeUtils;
 /**
  * Test declarations in precedence order, with method settings before inherited class settings.
  */
-record IntegrationTestConfiguration(List<HartshornIntegrationTest> declarations) {
+public record IntegrationTestConfiguration(List<HartshornIntegrationTest> declarations) {
 
-    IntegrationTestConfiguration {
+    public IntegrationTestConfiguration {
         declarations = List.copyOf(declarations);
     }
 
-    static IntegrationTestConfiguration resolve(List<AnnotatedElement> sources) {
+    public static IntegrationTestConfiguration resolve(List<AnnotatedElement> sources) {
         return new IntegrationTestConfiguration(sources.stream()
                 .map(source -> source.getAnnotation(HartshornIntegrationTest.class))
                 .filter(Objects::nonNull)
                 .toList());
     }
 
-    HartshornIntegrationTest settings() {
+    public HartshornIntegrationTest settings() {
         return this.declarations.isEmpty()
                 ? TypeUtils.annotation(HartshornIntegrationTest.class)
                 : this.declarations.getFirst();
     }
 
-    Class<?> mainClass(Class<?> testClass) {
+    public Class<?> mainClass(Class<?> testClass) {
         for (HartshornIntegrationTest declaration : this.declarations) {
             if (declaration.mainClass() != Void.class) {
                 return declaration.mainClass();
@@ -55,7 +55,7 @@ record IntegrationTestConfiguration(List<HartshornIntegrationTest> declarations)
         return testClass;
     }
 
-    <T> List<T> combined(Function<HartshornIntegrationTest, T[]> attribute) {
+    public <T> List<T> combined(Function<HartshornIntegrationTest, T[]> attribute) {
         return this.declarations.reversed().stream()
                 .flatMap(declaration -> Arrays.stream(attribute.apply(declaration)))
                 .distinct()
