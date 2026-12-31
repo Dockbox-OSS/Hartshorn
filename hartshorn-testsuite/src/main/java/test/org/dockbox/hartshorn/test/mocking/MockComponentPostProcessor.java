@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package org.dockbox.hartshorn.test.mocking;
+package test.org.dockbox.hartshorn.test.mocking;
 
 import org.dockbox.hartshorn.inject.ComponentKey;
 import org.dockbox.hartshorn.inject.InjectionCapableApplication;
@@ -23,8 +23,6 @@ import org.dockbox.hartshorn.inject.processing.ComponentPostProcessor;
 import org.dockbox.hartshorn.inject.processing.ComponentProcessingContext;
 import org.dockbox.hartshorn.inject.provider.ObjectContainer;
 import org.jspecify.annotations.Nullable;
-import org.mockito.Mockito;
-import org.mockito.internal.util.MockUtil;
 
 public class MockComponentPostProcessor extends ComponentPostProcessor {
 
@@ -50,17 +48,19 @@ public class MockComponentPostProcessor extends ComponentPostProcessor {
             @Nullable T instance,
             ComponentProcessingContext<T> processingContext) {
         var definition = processingContext.get(MockComponentContext.ComponentDefinition.class);
+        MockProvider provider =
+                application.firstContext(MockComponentContext.CONTEXT_KEY).get().provider();
         return switch (definition.mockType()) {
             case MOCK -> {
                 // Only for verification, actual instantiation is expected to be performed in
                 // MockComponentProviderStrategy.
-                if (!MockUtil.isMock(instance)) {
+                if (instance == null || !provider.isMock(instance)) {
                     throw new IllegalStateException(
                             "Expected a mock instance for component " + processingContext.key());
                 }
                 yield instance;
             }
-            case SPY -> Mockito.spy(processingContext.instance());
+            case SPY -> provider.spy(processingContext.instance());
             case null -> instance;
         };
     }

@@ -14,15 +14,9 @@
  * limitations under the License.
  */
 
-package test.org.dockbox.hartshorn.testsuite.mocking;
+package test.org.dockbox.hartshorn.test.mocking;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.Mockito.doNothing;
-import static org.mockito.Mockito.times;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
-import static org.mockito.internal.util.MockUtil.isMock;
-import static org.mockito.internal.util.MockUtil.isSpy;
 
 import java.util.concurrent.atomic.AtomicInteger;
 import org.assertj.core.api.Assertions;
@@ -32,8 +26,6 @@ import org.dockbox.hartshorn.inject.annotations.configuration.Singleton;
 import org.dockbox.hartshorn.inject.provider.LifecycleType;
 import org.dockbox.hartshorn.test.annotations.TestComponents;
 import org.dockbox.hartshorn.test.junit.HartshornIntegrationTest;
-import org.dockbox.hartshorn.test.mocking.MockComponent;
-import org.dockbox.hartshorn.test.mocking.SpyComponent;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -42,7 +34,19 @@ import org.junit.jupiter.api.Test;
     MockComponentTests.HelloWorlder.class,
 })
 @HartshornIntegrationTest(includeBasePackages = false)
-public class MockComponentTests {
+public abstract class MockComponentTests {
+
+    protected abstract boolean isMock(Object instance);
+
+    protected abstract boolean isSpy(Object instance);
+
+    protected abstract void stubGreeting(Greeter greeter, String greeting);
+
+    protected abstract void suppressGreeting(HelloWorlder spy);
+
+    protected abstract void verifyGreeting(Greeter greeter);
+
+    protected abstract void verifyGreet(HelloWorlder spy);
 
     @MockComponent
     private Greeter greeter;
@@ -66,23 +70,23 @@ public class MockComponentTests {
 
     @Test
     void verifyMockComponentInjectedAndMocked() {
-        assertThat(isMock(this.greeter)).isTrue();
+        assertThat(this.isMock(this.greeter)).isTrue();
     }
 
     @Test
     void verifySpyComponentInjectedAndSpied() {
-        assertThat(isMock(this.helloWorlder)).isTrue();
-        assertThat(isSpy(this.helloWorlder)).isTrue();
+        assertThat(this.isMock(this.helloWorlder)).isTrue();
+        assertThat(this.isSpy(this.helloWorlder)).isTrue();
     }
 
     @Test
     void testGreeter() {
-        // Greeter should be singleton instance, thus shared with HellWorlder. If the mock is
+        // Greeter should be singleton instance, thus shared with HelloWorlder. If the mock is
         // prototyped instead, this will result in a null response inside .greet().
-        when(this.greeter.greeting()).thenReturn("Hello, mock!");
+        this.stubGreeting(this.greeter, "Hello, mock!");
         this.helloWorlder.greet();
-        verify(this.greeter, times(1)).greeting();
-        verify(this.helloWorlder, times(1)).greet();
+        this.verifyGreeting(this.greeter);
+        this.verifyGreet(this.helloWorlder);
         assertThat(HelloWorlder.counter.get()).isEqualTo(1);
     }
 
@@ -93,18 +97,18 @@ public class MockComponentTests {
 
     @Test
     void prototypeMockIsCreatedPerInjectionPoint() {
-        assertThat(isMock(this.task)).isTrue();
-        assertThat(isMock(this.injectedTask)).isTrue();
+        assertThat(this.isMock(this.task)).isTrue();
+        assertThat(this.isMock(this.injectedTask)).isTrue();
         assertThat(this.injectedTask).isNotSameAs(this.task);
     }
 
     @Test
     void stubbingSpyAffectsCallsThroughInjectedComponent() {
-        doNothing().when(this.helloWorlder).greet();
+        this.suppressGreeting(this.helloWorlder);
 
         this.injectedHelloWorlder.greet();
 
-        verify(this.helloWorlder).greet();
+        this.verifyGreet(this.helloWorlder);
         assertThat(HelloWorlder.counter.get()).isZero();
     }
 
@@ -119,11 +123,11 @@ public class MockComponentTests {
     }
 
     @Component
-    record HelloWorlder(Greeter greeter) {
+    public record HelloWorlder(Greeter greeter) {
 
         static AtomicInteger counter = new AtomicInteger(0);
 
-        void greet() {
+        public void greet() {
             counter.incrementAndGet();
             assertThat(this.greeter.greeting()).isEqualTo("Hello, mock!");
         }

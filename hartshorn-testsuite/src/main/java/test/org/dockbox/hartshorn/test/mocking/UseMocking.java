@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package org.dockbox.hartshorn.test.mocking;
+package test.org.dockbox.hartshorn.test.mocking;
 
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;

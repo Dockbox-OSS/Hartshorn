@@ -25,6 +25,10 @@
       <artifactId>hartshorn-test-assertions</artifactId>
       <scope>compile</scope>
     </dependency>
+    <dependency>
+      <groupId>org.dockbox.hartshorn</groupId>
+      <artifactId>hartshorn-spi</artifactId>
+    </dependency>
 
     <!-- Logical defaults -->
     <dependency>
@@ -45,12 +49,6 @@
     <dependency>
       <groupId>org.assertj</groupId>
       <artifactId>assertj-core</artifactId>
-      <scope>compile</scope>
-      <optional>true</optional>
-    </dependency>
-    <dependency>
-      <groupId>org.mockito</groupId>
-      <artifactId>mockito-core</artifactId>
       <scope>compile</scope>
       <optional>true</optional>
     </dependency>

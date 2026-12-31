@@ -142,6 +142,11 @@
       </dependency>
       <dependency>
         <groupId>org.dockbox.hartshorn</groupId>
+        <artifactId>hartshorn-testsuite-mock-test-fixtures</artifactId>
+        <version>${hartshorn.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>org.dockbox.hartshorn</groupId>
         <artifactId>hartshorn-support</artifactId>
         <version>${hartshorn.version}</version>
       </dependency>
@@ -154,6 +159,12 @@
       <dependency>
         <groupId>org.dockbox.hartshorn</groupId>
         <artifactId>hartshorn-testsuite</artifactId>
+        <version>${hartshorn.version}</version>
+        <scope>test</scope>
+      </dependency>
+      <dependency>
+        <groupId>org.dockbox.hartshorn</groupId>
+        <artifactId>hartshorn-testsuite-mockito</artifactId>
         <version>${hartshorn.version}</version>
         <scope>test</scope>
       </dependency>

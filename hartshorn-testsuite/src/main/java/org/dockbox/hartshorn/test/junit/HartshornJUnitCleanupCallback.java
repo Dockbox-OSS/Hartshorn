@@ -17,8 +17,8 @@
 package org.dockbox.hartshorn.test.junit;
 
 import org.dockbox.hartshorn.launchpad.ApplicationContext;
-import org.dockbox.hartshorn.test.junit.cleanup.ClearMockitoCachesCallback;
 import org.dockbox.hartshorn.test.junit.cleanup.HartshornCleanupCallback;
+import test.org.dockbox.hartshorn.test.mocking.MockComponentContext;
 import org.dockbox.hartshorn.util.option.Option;
 import org.junit.jupiter.api.extension.AfterAllCallback;
 import org.junit.jupiter.api.extension.AfterEachCallback;
@@ -35,7 +35,6 @@ import org.junit.jupiter.api.extension.ExtensionContext;
  *
  * @see HartshornCleanupCallback
  * @see HartshornJUnitNamespace
- * @see ClearMockitoCachesCallback
  *
  * @since 0.7.0
  *
@@ -45,7 +44,11 @@ public class HartshornJUnitCleanupCallback implements BeforeTestExecutionCallbac
 
     @Override
     public void beforeTestExecution(ExtensionContext context) {
-        HartshornJUnitNamespace.registerCleanupCallback(new ClearMockitoCachesCallback(), context);
+        HartshornJUnitNamespace.registerCleanupCallback(
+                lifecycle -> HartshornJUnitNamespace.applicationIfPresent(lifecycle)
+                        .flatMap(application -> application.firstContext(MockComponentContext.CONTEXT_KEY))
+                        .peek(MockComponentContext::clearCaches),
+                context);
     }
 
     @Override

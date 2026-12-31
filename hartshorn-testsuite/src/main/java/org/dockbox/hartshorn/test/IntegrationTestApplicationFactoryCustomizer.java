@@ -49,11 +49,11 @@ import org.dockbox.hartshorn.profiles.support.FromPropertyProfileNameResolver;
 import org.dockbox.hartshorn.test.annotations.TestComponents;
 import org.dockbox.hartshorn.test.annotations.TestResourceStrategy;
 import org.dockbox.hartshorn.test.junit.HartshornIntegrationTest;
-import org.dockbox.hartshorn.test.mocking.MockComponent;
-import org.dockbox.hartshorn.test.mocking.MockComponentContext;
-import org.dockbox.hartshorn.test.mocking.MockComponentProviderStrategy;
-import org.dockbox.hartshorn.test.mocking.SpyComponent;
-import org.dockbox.hartshorn.test.mocking.UseMocking;
+import test.org.dockbox.hartshorn.test.mocking.MockComponent;
+import test.org.dockbox.hartshorn.test.mocking.MockComponentContext;
+import test.org.dockbox.hartshorn.test.mocking.MockComponentProviderStrategy;
+import test.org.dockbox.hartshorn.test.mocking.SpyComponent;
+import test.org.dockbox.hartshorn.test.mocking.UseMocking;
 import org.dockbox.hartshorn.util.configure.ContextualInitializer;
 import org.dockbox.hartshorn.util.configure.Customizer;
 import org.dockbox.hartshorn.util.introspect.TypeFieldsIntrospector;
@@ -111,24 +111,28 @@ public record IntegrationTestApplicationFactoryCustomizer(IntegrationTestContext
             environment.applicationFSProvider(new TemporaryFileSystemProvider());
             environment.applicationContext(SimpleApplicationContext.create(application -> {
                 application.defaultBindings(this::configureDefaultBindings);
-                application.componentProvider(HierarchicalComponentProviderOrchestrator.create(orchestrator -> {
-                    orchestrator.componentProviderStrategies(strategies -> {
-                        strategies
-                                .register(MockComponentProviderStrategy.class)
-                                .afterIfPresent(SingletonCacheComponentProviderStrategy.class)
-                                .beforeIfPresent(InstantiationStrategyComponentProviderStrategy.class)
-                                .beforeIfPresent(UnboundPrototypeComponentProviderStrategy.class)
-                                .add(new MockComponentProviderStrategy());
-                    });
-                }));
-                application.beforeReleaseCustomizer(this::configureMockComponents);
+                if (this.context().integrationTestDecorator().enableMocking()) {
+                    application.componentProvider(HierarchicalComponentProviderOrchestrator.create(orchestrator -> {
+                        orchestrator.componentProviderStrategies(strategies -> {
+                            strategies
+                                    .register(MockComponentProviderStrategy.class)
+                                    .afterIfPresent(SingletonCacheComponentProviderStrategy.class)
+                                    .beforeIfPresent(InstantiationStrategyComponentProviderStrategy.class)
+                                    .beforeIfPresent(UnboundPrototypeComponentProviderStrategy.class)
+                                    .add(new MockComponentProviderStrategy());
+                        });
+                    }));
+                    application.beforeReleaseCustomizer(this::configureMockComponents);
+                }
                 this.context().applicationCustomizer().customizeApplication(application);
             }));
 
-            environment.injectionPointsResolver(ContextualInitializer.defer(
-                    () -> MethodsAndFieldsInjectionPointResolver.create(resolver -> {
-                        resolver.annotations(MockComponent.class, SpyComponent.class);
-                    })));
+            if (this.context().integrationTestDecorator().enableMocking()) {
+                environment.injectionPointsResolver(ContextualInitializer.defer(
+                        () -> MethodsAndFieldsInjectionPointResolver.create(resolver -> {
+                            resolver.annotations(MockComponent.class, SpyComponent.class);
+                        })));
+            }
 
             environment.propertyRegistryFactory(EnvironmentProfilesPropertyRegistryFactory.create(
                     propertyRegistryFactory -> {
