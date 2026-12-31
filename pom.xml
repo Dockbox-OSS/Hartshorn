@@ -76,6 +76,7 @@
         <module>hartshorn-test-assertions</module>
         <module>hartshorn-testsuite</module>
         <module>hartshorn-testsuite-mockito</module>
+        <module>hartshorn-testsuite-mockk</module>
         <module>hartshorn-proxy-test-fixtures</module>
         <module>hartshorn-introspect-test-fixtures</module>
         <module>hartshorn-web-test-fixtures</module>

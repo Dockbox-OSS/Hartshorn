@@ -34,14 +34,14 @@ import org.dockbox.hartshorn.launchpad.launch.StandardApplicationBuilder;
 import org.dockbox.hartshorn.launchpad.launch.StandardApplicationContextFactory;
 import org.dockbox.hartshorn.test.TestApplicationCustomizer;
 import org.dockbox.hartshorn.test.annotations.TestResourceStrategy;
+import org.dockbox.hartshorn.test.mocking.MockComponent;
+import org.dockbox.hartshorn.test.mocking.MockProvider;
+import org.dockbox.hartshorn.test.mocking.SpyComponent;
 import org.dockbox.hartshorn.test.resources.TestPropertiesTestResourceLocator;
 import org.dockbox.hartshorn.util.configure.Customizer;
 import org.dockbox.hartshorn.util.introspect.annotations.Extends;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.extension.Extension;
-import org.dockbox.hartshorn.test.mocking.MockComponent;
-import org.dockbox.hartshorn.test.mocking.MockProvider;
-import org.dockbox.hartshorn.test.mocking.SpyComponent;
 
 /**
  * Annotation for test classes that should be run with the Hartshorn test suite. This will

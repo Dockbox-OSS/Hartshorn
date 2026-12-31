@@ -125,13 +125,22 @@ public abstract class MockComponentTests {
     }
 
     @Component
-    public record HelloWorlder(Greeter greeter) {
+    public static final class HelloWorlder {
 
         static AtomicInteger counter = new AtomicInteger(0);
+        private final Greeter greeter;
+
+        public HelloWorlder(Greeter greeter) {
+            this.greeter = greeter;
+        }
 
         public void greet() {
             counter.incrementAndGet();
             assertThat(this.greeter.greeting()).isEqualTo("Hello, mock!");
+        }
+
+        public Greeter greeter() {
+            return greeter;
         }
     }
 }

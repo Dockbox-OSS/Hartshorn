@@ -84,7 +84,12 @@ public class MockComponentContext extends DefaultContext {
     private final Set<ComponentDefinition<?>> mocks = new HashSet<>();
     private @Nullable MockProvider provider;
 
-    synchronized MockProvider provider() {
+    /**
+     * Retrieves the current mock provider, discovering it if necessary.
+     *
+     * @return the active mock provider
+     */
+    public synchronized MockProvider provider() {
         if (this.provider == null) {
             try {
                 this.provider = DiscoveryService.instance().discover(MockProvider.class);
@@ -98,7 +103,9 @@ public class MockComponentContext extends DefaultContext {
         return this.provider;
     }
 
-    /** Clears caches only if the application has used a provider. */
+    /**
+     * Clears the caches of the current provider, if any was active.
+     */
     public synchronized void clearCaches() {
         if (this.provider != null) {
             this.provider.clearCaches();
