@@ -56,6 +56,7 @@ public class ClassPathScannerTypeReferenceCollector extends ClasspathTypeReferen
      *
      * @return The package names that are excluded from being scanned.
      */
+    @Override
     public Set<String> excludePackages() {
         return this.excludePackages;
     }

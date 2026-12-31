@@ -21,8 +21,6 @@ import java.util.List;
 import org.dockbox.hartshorn.inject.InjectionCapableApplication;
 import org.dockbox.hartshorn.test.junit.cleanup.HartshornCleanupCallback;
 import org.dockbox.hartshorn.util.option.Option;
-import org.dockbox.hartshorn.util.stream.StreamGatherers;
-import org.dockbox.hartshorn.util.types.TypeUtils;
 import org.junit.jupiter.api.extension.ExtensionContext;
 import org.junit.jupiter.api.extension.ExtensionContext.Namespace;
 import org.junit.jupiter.api.extension.ExtensionContext.Store;
@@ -54,22 +52,24 @@ class HartshornJUnitNamespace {
         store(context).put(APPLICATION, application);
     }
 
-    static List<HartshornCleanupCallback> collectCleanupCallbacks(ExtensionContext context) {
-        List<?> callbacks =
-                store(context).computeIfAbsent(HartshornCleanupCallback.class, _ -> new ArrayList<>(), List.class);
+    static Option<InjectionCapableApplication> removeOwnedApplication(ExtensionContext context) {
+        // Unlike get(), remove() only considers the current store, never an ancestor.
+        return Option.of(store(context).remove(APPLICATION, InjectionCapableApplication.class));
+    }
 
-        return callbacks.stream()
-                .gather(StreamGatherers.filterByType(HartshornCleanupCallback.class))
-                .toList();
+    private record CleanupCallbacks(List<HartshornCleanupCallback> callbacks) {}
+
+    static List<HartshornCleanupCallback> collectCleanupCallbacks(ExtensionContext context) {
+        CleanupCallbacks callbacks = store(context).remove(context.getUniqueId(), CleanupCallbacks.class);
+        return callbacks == null ? List.of() : callbacks.callbacks();
     }
 
     static void registerCleanupCallback(HartshornCleanupCallback callback, ExtensionContext context) {
+        // Include the lifecycle ID so a method cannot append to the class's callback list.
         List<HartshornCleanupCallback> callbacks = store(context)
                 .computeIfAbsent(
-                        HartshornCleanupCallback.class,
-                        _ -> new ArrayList<>(),
-                        TypeUtils.unchecked(List.class, Class.class));
-
+                        context.getUniqueId(), _ -> new CleanupCallbacks(new ArrayList<>()), CleanupCallbacks.class)
+                .callbacks();
         if (!callbacks.contains(callback)) {
             callbacks.add(callback);
         }

@@ -16,11 +16,10 @@
 
 package org.dockbox.hartshorn.util.introspect.scan.classpath;
 
-import java.util.HashSet;
 import java.util.Objects;
 import java.util.Set;
-import org.dockbox.hartshorn.util.collections.ConcurrentSetMultiMap;
-import org.dockbox.hartshorn.util.collections.MultiMap;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ConcurrentMap;
 import org.dockbox.hartshorn.util.describe.ObjectDescriber;
 import org.dockbox.hartshorn.util.introspect.scan.TypeCollectionException;
 import org.dockbox.hartshorn.util.introspect.scan.TypeReference;
@@ -38,9 +37,9 @@ import org.dockbox.hartshorn.util.introspect.scan.TypeReferenceCollector;
  */
 public abstract class ClasspathTypeReferenceCollector implements TypeReferenceCollector {
 
-    // checkstyle:off LineLength
-    private static final MultiMap<String, TypeReference> BATCH_CACHE = new ConcurrentSetMultiMap<>();
-    // checkstyle:on LineLength
+    private record ScanKey(Class<?> collector, Set<String> included, Set<String> excluded) {}
+
+    private static final ConcurrentMap<ScanKey, Set<TypeReference>> BATCH_CACHE = new ConcurrentHashMap<>();
     private final Set<String> packageNames;
 
     protected ClasspathTypeReferenceCollector(Set<String> packageNames) {
@@ -56,17 +55,24 @@ public abstract class ClasspathTypeReferenceCollector implements TypeReferenceCo
         return this.packageNames;
     }
 
+    protected Set<String> excludePackages() {
+        return Set.of();
+    }
+
     @Override
     public Set<TypeReference> collect() throws TypeCollectionException {
-        Set<TypeReference> localCache = new HashSet<>();
-        for (String packageName : this.packageNames) {
-            if (!BATCH_CACHE.containsKey(packageName)) {
-                Set<TypeReference> cache = this.createCache();
-                BATCH_CACHE.putAll(packageName, cache);
-            }
-            localCache.addAll(BATCH_CACHE.get(packageName));
+        if (this.packageNames.isEmpty()) {
+            return Set.of();
         }
-        return Set.copyOf(localCache);
+        // Each scan covers the complete filter set. Reusing it for a single prefix leaks unrelated classes.
+        var key = new ScanKey(this.getClass(), Set.copyOf(this.packageNames), Set.copyOf(this.excludePackages()));
+        Set<TypeReference> cached = BATCH_CACHE.get(key);
+        if (cached != null) {
+            return cached;
+        }
+        Set<TypeReference> collected = Set.copyOf(this.createCache());
+        Set<TypeReference> previous = BATCH_CACHE.putIfAbsent(key, collected);
+        return previous == null ? collected : previous;
     }
 
     /**

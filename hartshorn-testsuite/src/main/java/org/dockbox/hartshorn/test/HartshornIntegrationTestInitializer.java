@@ -21,7 +21,6 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
-import java.util.SequencedCollection;
 import java.util.stream.Collectors;
 import org.dockbox.hartshorn.context.SimpleSingleElementContext;
 import org.dockbox.hartshorn.inject.ObjectFactory;
@@ -33,7 +32,6 @@ import org.dockbox.hartshorn.launchpad.launch.ApplicationBuilder;
 import org.dockbox.hartshorn.launchpad.launch.StandardApplicationBuilder;
 import org.dockbox.hartshorn.launchpad.launch.StandardApplicationContextFactory;
 import org.dockbox.hartshorn.test.annotations.TestProperties;
-import org.dockbox.hartshorn.test.junit.HartshornIntegrationTest;
 import org.dockbox.hartshorn.test.junit.HartshornJUnitIntegrationTestBootstrapCallback;
 import org.dockbox.hartshorn.util.configure.Customizer;
 import org.dockbox.hartshorn.util.option.Option;
@@ -76,8 +74,9 @@ public class HartshornIntegrationTestInitializer {
                 .collect(Collectors.toCollection(ArrayList::new));
         elements.add(testClass);
 
-        TestApplicationCustomizer customizer = this.resolveCustomizer(elements);
-        ApplicationBuilder<?> applicationBuilder = this.prepareFactory(testClass, testInstance, elements, customizer);
+        IntegrationTestConfiguration configuration = IntegrationTestConfiguration.resolve(elements);
+        ApplicationBuilder<?> applicationBuilder =
+                this.prepareFactory(testClass, testInstance, elements, configuration);
         ApplicationContext applicationContext = applicationBuilder.create();
 
         if (applicationContext == null) {
@@ -88,16 +87,6 @@ public class HartshornIntegrationTestInitializer {
             this.populateTestInstance(testInstance, applicationContext);
         }
         return applicationContext;
-    }
-
-    private TestApplicationCustomizer resolveCustomizer(List<AnnotatedElement> elements) {
-        List<TestApplicationCustomizer> customizers = elements.stream()
-                .filter(element -> element.isAnnotationPresent(HartshornIntegrationTest.class))
-                .map(element -> element.getAnnotation(HartshornIntegrationTest.class))
-                .flatMap(integrationTest -> Arrays.stream(integrationTest.customizers()))
-                .map(OBJECT_FACTORY::create)
-                .collect(Collectors.toList());
-        return new CompositeTestApplicationCustomizer(customizers);
     }
 
     /**
@@ -119,43 +108,28 @@ public class HartshornIntegrationTestInitializer {
             Class<T> testClass,
             T testInstance,
             List<AnnotatedElement> testComponentSources,
-            TestApplicationCustomizer applicationCustomizer) {
+            IntegrationTestConfiguration configuration) {
+        var applicationCustomizer = new CompositeTestApplicationCustomizer(configuration.declarations().stream()
+                .flatMap(declaration -> Arrays.stream(declaration.customizers()))
+                .map(OBJECT_FACTORY::create)
+                .collect(Collectors.toList()));
         return StandardApplicationBuilder.create(builder -> {
-            customizeBuilderWithTestSources(testClass, testComponentSources, builder);
+            builder.mainClass(configuration.mainClass(testClass));
+            for (AnnotatedElement element : testComponentSources) {
+                Option.of(element.getAnnotation(TestProperties.class))
+                        .map(TestProperties::value)
+                        .peek(properties -> builder.arguments(args -> args.addAll(properties)));
+            }
 
             var context = new IntegrationTestApplicationFactoryCustomizer.IntegrationTestContext<>(
-                    testClass,
-                    testInstance,
-                    testComponentSources,
-                    applicationCustomizer,
-                    testClass.getAnnotation(HartshornIntegrationTest.class));
+                    testClass, testInstance, testComponentSources, applicationCustomizer, configuration.settings());
             var customizer = new IntegrationTestApplicationFactoryCustomizer(context);
             builder.applicationContextFactory(StandardApplicationContextFactory.create(factory -> {
-                customizer.configure(factory);
+                customizer.configure(factory, configuration);
                 applicationCustomizer.customizeFactory(factory);
             }));
 
             applicationCustomizer.customizeBuilder(builder);
         });
-    }
-
-    private void customizeBuilderWithTestSources(
-            Class<?> testClass,
-            SequencedCollection<AnnotatedElement> testComponentSources,
-            StandardApplicationBuilder.Configurer builder) {
-        // Note: initial default, may be overwritten by either the test decorator, or test
-        // customizers
-        builder.mainClass(testClass);
-
-        for (AnnotatedElement element : testComponentSources) {
-            Option.of(element.getAnnotation(HartshornIntegrationTest.class))
-                    .map(HartshornIntegrationTest::mainClass)
-                    .filter(mainClass -> mainClass != Void.class)
-                    .peek(builder::mainClass);
-
-            Option.of(element.getAnnotation(TestProperties.class))
-                    .map(TestProperties::value)
-                    .peek(properties -> builder.arguments(args -> args.addAll(properties)));
-        }
     }
 }
