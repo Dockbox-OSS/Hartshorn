@@ -40,6 +40,11 @@ public class HartshornJUnitIntegrationTestBootstrapCallback implements BeforeAll
 
     @Override
     public void beforeEach(ExtensionContext context) {
+        // A method-only extension has no beforeAll callback, even on a PER_CLASS test instance.
+        if (JUnitTestUtilities.isClassLifecycle(context)
+                && HartshornJUnitNamespace.applicationIfPresent(context).present()) {
+            return;
+        }
         Class<?> testClass = context.getTestClass().orElse(null);
         Object testInstance = context.getTestInstance().orElse(null);
         Method testMethod = context.getTestMethod().orElse(null);
