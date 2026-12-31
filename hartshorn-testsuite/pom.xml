@@ -15,6 +15,10 @@
   <artifactId>hartshorn-testsuite</artifactId>
   <packaging>jar</packaging>
 
+  <properties>
+    <coverage.target>74%</coverage.target>
+  </properties>
+
   <dependencies>
     <dependency>
       <groupId>org.dockbox.hartshorn</groupId>
