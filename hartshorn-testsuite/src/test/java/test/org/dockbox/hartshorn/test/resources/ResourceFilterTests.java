@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package test.org.dockbox.hartshorn.testsuite.resources;
+package test.org.dockbox.hartshorn.test.resources;
 
 import static org.dockbox.hartshorn.test.HartshornAssertions.assertThat;
 

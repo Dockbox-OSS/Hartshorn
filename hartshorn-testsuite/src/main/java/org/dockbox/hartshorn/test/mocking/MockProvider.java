@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package test.org.dockbox.hartshorn.test.mocking;
+package org.dockbox.hartshorn.test.mocking;
 
 /**
  * Provides access to mocking functionality within the test suite. This typically delegates directly to a dedicated

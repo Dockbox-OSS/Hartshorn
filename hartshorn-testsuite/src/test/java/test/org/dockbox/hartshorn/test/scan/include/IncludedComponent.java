@@ -14,12 +14,9 @@
  * limitations under the License.
  */
 
-package test.org.dockbox.hartshorn.test.mocking;
+package test.org.dockbox.hartshorn.test.scan.include;
 
-import java.lang.annotation.Retention;
-import java.lang.annotation.RetentionPolicy;
-import org.dockbox.hartshorn.launchpad.activation.ModuleActivator;
+import org.dockbox.hartshorn.inject.annotations.Component;
 
-@Retention(RetentionPolicy.RUNTIME)
-@ModuleActivator(componentPostProcessors = MockComponentPostProcessor.class)
-public @interface UseMocking {}
+@Component
+public class IncludedComponent {}

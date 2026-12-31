@@ -14,15 +14,15 @@
  * limitations under the License.
  */
 
-package test.org.dockbox.hartshorn.testsuite.excluding.scan;
+package test.org.dockbox.hartshorn.test.scan;
 
 import org.dockbox.hartshorn.inject.annotations.Inject;
 import org.dockbox.hartshorn.inject.component.ComponentRegistry;
 import org.dockbox.hartshorn.test.junit.HartshornIntegrationTest;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
-import test.org.dockbox.hartshorn.testsuite.excluding.scan.exclude.ExcludedComponent;
-import test.org.dockbox.hartshorn.testsuite.excluding.scan.include.IncludedComponent;
+import test.org.dockbox.hartshorn.test.scan.exclude.ExcludedComponent;
+import test.org.dockbox.hartshorn.test.scan.include.IncludedComponent;
 
 @HartshornIntegrationTest(
         excludePackages = {"test.org.dockbox.hartshorn.testsuite.excluding.scan.exclude"},

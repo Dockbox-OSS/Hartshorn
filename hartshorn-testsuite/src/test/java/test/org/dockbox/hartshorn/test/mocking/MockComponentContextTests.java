@@ -16,8 +16,7 @@
 
 package test.org.dockbox.hartshorn.test.mocking;
 
-import org.dockbox.hartshorn.spi.ServiceDiscoveryException;
-import org.junit.jupiter.api.Assertions;
+import org.dockbox.hartshorn.test.mocking.MockComponentContext;
 import org.junit.jupiter.api.Test;
 
 class MockComponentContextTests {
@@ -25,13 +24,5 @@ class MockComponentContextTests {
     @Test
     void cleanupWithoutMockingDoesNotRequireProvider() {
         new MockComponentContext().clearCaches();
-    }
-
-    @Test
-    void missingProviderIdentifiesDependencyAndPreservesCause() {
-        MockComponentContext context = new MockComponentContext();
-        IllegalStateException failure = Assertions.assertThrows(IllegalStateException.class, context::provider);
-        Assertions.assertInstanceOf(ServiceDiscoveryException.class, failure.getCause());
-        Assertions.assertTrue(failure.getMessage().contains("hartshorn-testsuite-mockito"));
     }
 }

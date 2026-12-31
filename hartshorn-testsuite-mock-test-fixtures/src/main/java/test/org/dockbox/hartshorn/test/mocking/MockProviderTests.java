@@ -16,6 +16,8 @@
 
 package test.org.dockbox.hartshorn.test.mocking;
 
+import org.dockbox.hartshorn.test.mocking.MockComponentContext;
+import org.dockbox.hartshorn.test.mocking.MockProvider;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 

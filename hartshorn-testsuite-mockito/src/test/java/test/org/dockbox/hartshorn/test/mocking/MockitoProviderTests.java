@@ -16,7 +16,8 @@
 
 package test.org.dockbox.hartshorn.test.mocking;
 
-import test.org.dockbox.hartshorn.test.mocking.mockito.MockitoMockProvider;
+import org.dockbox.hartshorn.test.mocking.MockProvider;
+import org.dockbox.hartshorn.test.mocking.mockito.MockitoMockProvider;
 import org.junit.jupiter.api.Assertions;
 import org.mockito.exceptions.misusing.DisabledMockException;
 

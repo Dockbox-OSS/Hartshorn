@@ -14,23 +14,12 @@
  * limitations under the License.
  */
 
-package test.org.dockbox.hartshorn.test.mocking;
+package org.dockbox.hartshorn.test.mocking;
 
-import java.lang.annotation.ElementType;
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
-import java.lang.annotation.Target;
-import org.dockbox.hartshorn.inject.annotations.configuration.Configuration;
+import org.dockbox.hartshorn.launchpad.activation.ModuleActivator;
 
-/**
- * Annotation to mark a field as a spy component. A spy component can only wrap existing components,
- * but not bindings. To spy on a binding, you should use {@link Configuration configurations}
- * with explicit bindings instead.
- *
- * @since 0.8.0
- *
- * @author Guus Lieben
- */
-@Target(ElementType.FIELD)
 @Retention(RetentionPolicy.RUNTIME)
-public @interface SpyComponent {}
+@ModuleActivator(componentPostProcessors = MockComponentPostProcessor.class)
+public @interface UseMocking {}

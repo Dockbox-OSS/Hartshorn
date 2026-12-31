@@ -39,9 +39,9 @@ import org.dockbox.hartshorn.util.configure.Customizer;
 import org.dockbox.hartshorn.util.introspect.annotations.Extends;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.extension.Extension;
-import test.org.dockbox.hartshorn.test.mocking.MockComponent;
-import test.org.dockbox.hartshorn.test.mocking.MockProvider;
-import test.org.dockbox.hartshorn.test.mocking.SpyComponent;
+import org.dockbox.hartshorn.test.mocking.MockComponent;
+import org.dockbox.hartshorn.test.mocking.MockProvider;
+import org.dockbox.hartshorn.test.mocking.SpyComponent;
 
 /**
  * Annotation for test classes that should be run with the Hartshorn test suite. This will
@@ -161,8 +161,7 @@ public @interface HartshornIntegrationTest {
 
     /**
      * Whether to enable mocking in the test application. If enabled, mocking will be enabled
-     * through {@link MockComponent} and
-     * {@link SpyComponent}. Using either annotation requires a
+     * through {@link MockComponent} and {@link SpyComponent}. Using either annotation requires a
      * {@link MockProvider} on the test classpath, such as
      * {@code hartshorn-testsuite-mockito}.
      *

@@ -14,9 +14,9 @@
  * limitations under the License.
  */
 
-package test.org.dockbox.hartshorn.test.mocking.mockito;
+package org.dockbox.hartshorn.test.mocking.mockito;
 
-import test.org.dockbox.hartshorn.test.mocking.MockProvider;
+import org.dockbox.hartshorn.test.mocking.MockProvider;
 import org.mockito.Mockito;
 
 /**

@@ -14,9 +14,9 @@
  * limitations under the License.
  */
 
-package test.org.dockbox.hartshorn.testsuite.excluding.scan.include;
+package test.org.dockbox.hartshorn.test.scan.exclude;
 
 import org.dockbox.hartshorn.inject.annotations.Component;
 
 @Component
-public class IncludedComponent {}
+public class ExcludedComponent {}

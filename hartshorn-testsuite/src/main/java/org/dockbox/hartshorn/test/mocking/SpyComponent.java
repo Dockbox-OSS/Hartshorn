@@ -14,20 +14,18 @@
  * limitations under the License.
  */
 
-package test.org.dockbox.hartshorn.test.mocking;
+package org.dockbox.hartshorn.test.mocking;
 
 import java.lang.annotation.ElementType;
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
-import org.dockbox.hartshorn.inject.annotations.Inject;
 import org.dockbox.hartshorn.inject.annotations.configuration.Configuration;
-import org.dockbox.hartshorn.inject.provider.LifecycleType;
 
 /**
- * Annotation to mark a field as a mock component. A mock component can only mock existing
- * components, but not bindings. To mock a binding, you should use
- * {@link Configuration configurations} with explicit bindings instead.
+ * Annotation to mark a field as a spy component. A spy component can only wrap existing components,
+ * but not bindings. To spy on a binding, you should use {@link Configuration configurations}
+ * with explicit bindings instead.
  *
  * @since 0.8.0
  *
@@ -35,14 +33,4 @@ import org.dockbox.hartshorn.inject.provider.LifecycleType;
  */
 @Target(ElementType.FIELD)
 @Retention(RetentionPolicy.RUNTIME)
-@Inject
-public @interface MockComponent {
-
-    /**
-     * The lifecycle type of the mock component. Note that prototype components can be difficult to configure, as they
-     * are created each time they are requested, thus requiring post-processing for each instance.
-     *
-     * @return the lifecycle type
-     */
-    LifecycleType value() default LifecycleType.SINGLETON;
-}
+public @interface SpyComponent {}

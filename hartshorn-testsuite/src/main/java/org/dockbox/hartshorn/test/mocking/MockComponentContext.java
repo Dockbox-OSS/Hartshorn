@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package test.org.dockbox.hartshorn.test.mocking;
+package org.dockbox.hartshorn.test.mocking;
 
 import java.util.HashSet;
 import java.util.Set;
