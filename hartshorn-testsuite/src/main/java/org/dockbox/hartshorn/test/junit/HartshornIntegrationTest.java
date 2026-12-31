@@ -54,6 +54,11 @@ import org.junit.jupiter.api.extension.Extension;
  * Like the active {@link ApplicationContext}, this will be refreshed according to the lifecycle of
  * the test class.
  *
+ * <p>For a per-method application, a method annotation supplies the boolean settings (including
+ * their defaults). An explicit method main class overrides the class main class. Package lists
+ * are combined across both declarations. With a per-class lifecycle, application construction
+ * takes place before any test method runs, so specify construction settings on the class.
+ *
  * @see HartshornInjectParameterResolver
  * @see HartshornJUnitCleanupCallback
  * @see HartshornJUnitIntegrationTestBootstrapCallback

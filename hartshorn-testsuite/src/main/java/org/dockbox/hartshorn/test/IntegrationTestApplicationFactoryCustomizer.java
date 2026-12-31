@@ -100,6 +100,10 @@ public record IntegrationTestApplicationFactoryCustomizer(IntegrationTestContext
 
     @Override
     public void configure(StandardApplicationContextFactory.Configurer constructor) {
+        this.configure(constructor, new IntegrationTestConfiguration(List.of(this.context().integrationTestDecorator())));
+    }
+
+    void configure(StandardApplicationContextFactory.Configurer constructor, IntegrationTestConfiguration configuration) {
         constructor.environment(ConfigurableApplicationEnvironment.create(environment -> {
             environment.injectorConfiguration(ImmutableInjectorConfiguration.create(injector -> {
                 injector.disableBanner();
@@ -147,8 +151,15 @@ public record IntegrationTestApplicationFactoryCustomizer(IntegrationTestContext
             this.context().applicationCustomizer().customizeEnvironment(environment);
         }));
 
+        constructor.includePackages(config ->
+                config.addAll(configuration.combined(HartshornIntegrationTest::includePackages)));
+        constructor.excludePackages(config ->
+                config.addAll(configuration.combined(HartshornIntegrationTest::excludePackages)));
+        constructor.includeBasePackages(this.context().integrationTestDecorator().includeBasePackages());
+
         for (AnnotatedElement element : this.context().testComponentSources()) {
-            this.customizeWithComponentSource(constructor, element);
+            this.registerProcessors(constructor);
+            registerStandaloneComponents(constructor, element);
         }
 
         this.customizeModuleActivators(constructor);
@@ -216,23 +227,6 @@ public record IntegrationTestApplicationFactoryCustomizer(IntegrationTestContext
                 activators.add(TypeUtils.annotation(UseMocking.class));
             }
         });
-    }
-
-    private void customizeWithComponentSource(
-            StandardApplicationContextFactory.Configurer constructor, AnnotatedElement element) {
-        HartshornIntegrationTest testDecorator = this.context().integrationTestDecorator();
-        if (testDecorator != null) {
-            this.registerProcessors(constructor);
-            constructor.includePackages(config -> {
-                config.addAll(testDecorator.includePackages());
-            });
-            constructor.excludePackages(config -> {
-                config.addAll(testDecorator.excludePackages());
-            });
-            constructor.includeBasePackages(testDecorator.includeBasePackages());
-        }
-
-        registerStandaloneComponents(constructor, element);
     }
 
     private void registerProcessors(StandardApplicationContextFactory.Configurer constructor) {
