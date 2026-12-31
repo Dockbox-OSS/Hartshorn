@@ -157,8 +157,8 @@ public record IntegrationTestApplicationFactoryCustomizer(IntegrationTestContext
                 config.addAll(configuration.combined(HartshornIntegrationTest::excludePackages)));
         constructor.includeBasePackages(this.context().integrationTestDecorator().includeBasePackages());
 
+        this.registerProcessors(constructor, configuration);
         for (AnnotatedElement element : this.context().testComponentSources()) {
-            this.registerProcessors(constructor);
             registerStandaloneComponents(constructor, element);
         }
 
@@ -229,14 +229,14 @@ public record IntegrationTestApplicationFactoryCustomizer(IntegrationTestContext
         });
     }
 
-    private void registerProcessors(StandardApplicationContextFactory.Configurer constructor) {
-        HartshornIntegrationTest testDecorator = this.context().integrationTestDecorator();
-        constructor.componentPreProcessors(
-                config -> config.addAll(this.instantiateAll(List.of(testDecorator.componentPreProcessors()))));
-        constructor.componentPostProcessors(
-                config -> config.addAll(this.instantiateAll(List.of(testDecorator.componentPostProcessors()))));
-        constructor.binderPostProcessors(
-                config -> config.addAll(this.instantiateAll(List.of(testDecorator.binderPostProcessors()))));
+    private void registerProcessors(
+            StandardApplicationContextFactory.Configurer constructor, IntegrationTestConfiguration configuration) {
+        constructor.componentPreProcessors(config -> config.addAll(
+                this.instantiateAll(configuration.combined(HartshornIntegrationTest::componentPreProcessors))));
+        constructor.componentPostProcessors(config -> config.addAll(
+                this.instantiateAll(configuration.combined(HartshornIntegrationTest::componentPostProcessors))));
+        constructor.binderPostProcessors(config -> config.addAll(
+                this.instantiateAll(configuration.combined(HartshornIntegrationTest::binderPostProcessors))));
     }
 
     private void registerTestResources(ConfigurableApplicationEnvironment.Configurer environment) {
