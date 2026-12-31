@@ -58,7 +58,7 @@ public class FilteredClasspathResourceLocator implements ClasspathResourceLocato
     private boolean isExposed(String name) {
         for (String resource : this.exposedResources) {
             if (resource.equals(name)
-                    || (resource.endsWith("*") && name.startsWith(resource.substring(0, resource.length() - 2)))) {
+                    || (resource.endsWith("*") && name.startsWith(resource.substring(0, resource.length() - 1)))) {
                 return true;
             }
         }
