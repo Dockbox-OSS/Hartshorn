@@ -295,12 +295,8 @@ public final class ClassPathScanner {
      * @return True if the resource should be processed, false otherwise
      */
     private boolean shouldProcessResource(boolean isClassResource, String checkedResourceName) {
-        // If we're filtering by prefix, and the resource name doesn't start with any of the
-        // prefixes, don't process it
-        for (String beginFilterName : this.includePrefixes) {
-            if (!checkedResourceName.startsWith(beginFilterName)) {
-                return false;
-            }
+        if (!this.includePrefixes.isEmpty() && this.includePrefixes.stream().noneMatch(checkedResourceName::startsWith)) {
+            return false;
         }
 
         // If the resource name starts with any of the exclude prefixes, don't process it
