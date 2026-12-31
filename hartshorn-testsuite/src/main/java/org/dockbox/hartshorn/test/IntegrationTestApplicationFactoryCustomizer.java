@@ -24,9 +24,19 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
+import org.dockbox.hartshorn.inject.ComponentKey;
+import org.dockbox.hartshorn.inject.ComponentKeyResolver;
 import org.dockbox.hartshorn.inject.ImmutableInjectorConfiguration;
 import org.dockbox.hartshorn.inject.ObjectFactory;
 import org.dockbox.hartshorn.inject.ReflectionObjectFactory;
+import org.dockbox.hartshorn.inject.binding.Binder;
+import org.dockbox.hartshorn.inject.provider.HierarchicalComponentProviderOrchestrator;
+import org.dockbox.hartshorn.inject.provider.LifecycleType;
+import org.dockbox.hartshorn.inject.provider.strategy.InstantiationStrategyComponentProviderStrategy;
+import org.dockbox.hartshorn.inject.provider.strategy.SingletonCacheComponentProviderStrategy;
+import org.dockbox.hartshorn.inject.provider.strategy.UnboundPrototypeComponentProviderStrategy;
+import org.dockbox.hartshorn.inject.targets.MethodsAndFieldsInjectionPointResolver;
+import org.dockbox.hartshorn.launchpad.ApplicationContext;
 import org.dockbox.hartshorn.launchpad.SimpleApplicationContext;
 import org.dockbox.hartshorn.launchpad.activation.ModuleActivator;
 import org.dockbox.hartshorn.launchpad.environment.ClassLoaderClasspathResourceLocator;
@@ -39,63 +49,155 @@ import org.dockbox.hartshorn.profiles.support.FromPropertyProfileNameResolver;
 import org.dockbox.hartshorn.test.annotations.TestComponents;
 import org.dockbox.hartshorn.test.annotations.TestResourceStrategy;
 import org.dockbox.hartshorn.test.junit.HartshornIntegrationTest;
+import org.dockbox.hartshorn.test.mocking.MockComponent;
+import org.dockbox.hartshorn.test.mocking.MockComponentContext;
+import org.dockbox.hartshorn.test.mocking.MockComponentProviderStrategy;
+import org.dockbox.hartshorn.test.mocking.SpyComponent;
+import org.dockbox.hartshorn.test.mocking.UseMocking;
+import org.dockbox.hartshorn.util.configure.ContextualInitializer;
 import org.dockbox.hartshorn.util.configure.Customizer;
+import org.dockbox.hartshorn.util.introspect.TypeFieldsIntrospector;
+import org.dockbox.hartshorn.util.introspect.view.FieldView;
+import org.dockbox.hartshorn.util.introspect.view.TypeView;
+import org.dockbox.hartshorn.util.types.TypeUtils;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Customizer for the {@link StandardApplicationContextFactory} that configures the application
  * context for integration tests.
  *
- * @param testClass the test class
- * @param testComponentSources the component sources to use for the test
- * @param applicationCustomizer the customizer for the test application
+ * @param context the integration test context describing the test setup
+ *
+ * @since 0.7.0
+ *
+ * @author Guus Lieben
  */
-public record IntegrationTestApplicationFactoryCustomizer(
-        Class<?> testClass,
-        List<AnnotatedElement> testComponentSources,
-        TestApplicationCustomizer applicationCustomizer)
+public record IntegrationTestApplicationFactoryCustomizer(IntegrationTestContext<?> context)
         implements Customizer<StandardApplicationContextFactory.Configurer> {
+
+    /**
+     * Integration test context containing information about the test setup.
+     *
+     * @param testClass the test class being executed
+     * @param testInstance the instance of the test class being executed
+     * @param testComponentSources all annotated elements that serve as potential configuration sources
+     * @param applicationCustomizer the customizer for the test application
+     * @param integrationTestDecorator the decorator for the integration test
+     * @param <T> the type of the test class being executed
+     *
+     * @since 0.8.0
+     *
+     * @author Guus Lieben
+     */
+    public record IntegrationTestContext<T>(
+            Class<T> testClass,
+            @Nullable T testInstance,
+            List<AnnotatedElement> testComponentSources,
+            TestApplicationCustomizer applicationCustomizer,
+            HartshornIntegrationTest integrationTestDecorator) {}
 
     private static final ObjectFactory OBJECT_FACTORY = new ReflectionObjectFactory();
 
     @Override
     public void configure(StandardApplicationContextFactory.Configurer constructor) {
-        Customizer<ConfigurableApplicationEnvironment.Configurer> environmentCustomizer = environment -> {
+        constructor.environment(ConfigurableApplicationEnvironment.create(environment -> {
             environment.injectorConfiguration(ImmutableInjectorConfiguration.create(injector -> {
                 injector.disableBanner();
                 injector.enableBatchMode();
                 injector.showStacktraces();
-                this.applicationCustomizer.customizeInjector(injector);
+                this.context().applicationCustomizer().customizeInjector(injector);
             }));
 
             environment.applicationFSProvider(new TemporaryFileSystemProvider());
             environment.applicationContext(SimpleApplicationContext.create(application -> {
-                application.defaultBindings(bindings -> {
-                    bindings.bind(ApplicationTestManager.class).lazySingleton(ApplicationTestManager.class);
-                });
-                this.applicationCustomizer.customizeApplication(application);
+                application.defaultBindings(this::configureDefaultBindings);
+                application.componentProvider(HierarchicalComponentProviderOrchestrator.create(orchestrator -> {
+                    orchestrator.componentProviderStrategies(strategies -> {
+                        strategies
+                                .register(MockComponentProviderStrategy.class)
+                                .afterIfPresent(SingletonCacheComponentProviderStrategy.class)
+                                .beforeIfPresent(InstantiationStrategyComponentProviderStrategy.class)
+                                .beforeIfPresent(UnboundPrototypeComponentProviderStrategy.class)
+                                .add(new MockComponentProviderStrategy());
+                    });
+                }));
+                application.beforeReleaseCustomizer(this::configureMockComponents);
+                this.context().applicationCustomizer().customizeApplication(application);
             }));
+
+            environment.injectionPointsResolver(ContextualInitializer.defer(
+                    () -> MethodsAndFieldsInjectionPointResolver.create(resolver -> {
+                        resolver.annotations(MockComponent.class, SpyComponent.class);
+                    })));
 
             environment.propertyRegistryFactory(EnvironmentProfilesPropertyRegistryFactory.create(
                     propertyRegistryFactory -> {
                         propertyRegistryFactory.profileNameResolver(new CompositeProfileNameResolver(
                                 new FromPropertyProfileNameResolver(),
-                                new FromTestAnnotationProfileNameResolver(this.testComponentSources)));
+                                new FromTestAnnotationProfileNameResolver(
+                                        this.context().testComponentSources())));
                     }));
 
             registerTestResources(environment);
-        };
-        constructor.environment(ConfigurableApplicationEnvironment.create(
-                environmentCustomizer.compose(this.applicationCustomizer::customizeEnvironment)));
 
-        for (AnnotatedElement element : this.testComponentSources) {
+            this.context().applicationCustomizer().customizeEnvironment(environment);
+        }));
+
+        for (AnnotatedElement element : this.context().testComponentSources()) {
             this.customizeWithComponentSource(constructor, element);
         }
 
         this.customizeModuleActivators(constructor);
     }
 
+    private void configureDefaultBindings(ApplicationContext applicationContext, Binder binder) {
+        binder.bind(ApplicationTestManager.class).lazySingleton(ApplicationTestManager.class);
+    }
+
+    private void configureMockComponents(ApplicationContext applicationContext) {
+        TypeView<?> testType = applicationContext
+                .environment()
+                .introspector()
+                .introspect(this.context().testClass());
+        TypeFieldsIntrospector<?> fields = testType.fields();
+
+        ComponentKeyResolver resolver = applicationContext.environment().componentKeyResolver();
+        for (FieldView<?, ?> field : fields.annotatedWith(MockComponent.class)) {
+            LifecycleType lifecycleType = field.annotations()
+                    .get(MockComponent.class)
+                    .map(MockComponent::value)
+                    .orElse(LifecycleType.SINGLETON);
+            this.configureMockComponent(
+                    resolver, field, applicationContext, MockComponentContext.MockType.MOCK, lifecycleType);
+        }
+        for (FieldView<?, ?> field : fields.annotatedWith(SpyComponent.class)) {
+            this.configureMockComponent(
+                    resolver,
+                    field,
+                    applicationContext,
+                    MockComponentContext.MockType.SPY,
+                    // Spies always wrap whichever container is created, whether it's a singleton or
+                    // prototype. So effectively the spy is a prototype.
+                    LifecycleType.PROTOTYPE);
+        }
+    }
+
+    private <T> void configureMockComponent(
+            ComponentKeyResolver resolver,
+            FieldView<?, T> field,
+            ApplicationContext applicationContext,
+            MockComponentContext.MockType mockType,
+            LifecycleType lifecycleType) {
+        ComponentKey<T> componentKey = resolver.resolve(field);
+        int priority = applicationContext.environment().priorityResolver().resolve(field);
+        applicationContext.firstContext(MockComponentContext.CONTEXT_KEY).peek(context -> {
+            context.addMock(new MockComponentContext.ComponentDefinition<>(
+                    componentKey, priority, field, mockType, lifecycleType));
+        });
+    }
+
     private void customizeModuleActivators(StandardApplicationContextFactory.Configurer constructor) {
-        Class<?> next = this.testClass;
+        Class<?> next = this.context().testClass();
         Set<Annotation> moduleActivators = new HashSet<>();
         while (next != null) {
             Arrays.stream(next.getAnnotations())
@@ -106,14 +208,17 @@ public record IntegrationTestApplicationFactoryCustomizer(
         }
         constructor.moduleActivators(activators -> {
             activators.addAll(moduleActivators);
+            if (this.context().integrationTestDecorator().enableMocking()) {
+                activators.add(TypeUtils.annotation(UseMocking.class));
+            }
         });
     }
 
     private void customizeWithComponentSource(
             StandardApplicationContextFactory.Configurer constructor, AnnotatedElement element) {
-        HartshornIntegrationTest testDecorator = element.getAnnotation(HartshornIntegrationTest.class);
+        HartshornIntegrationTest testDecorator = this.context().integrationTestDecorator();
         if (testDecorator != null) {
-            this.registerProcessors(constructor, testDecorator);
+            this.registerProcessors(constructor);
             constructor.includePackages(config -> {
                 config.addAll(testDecorator.includePackages());
             });
@@ -126,8 +231,8 @@ public record IntegrationTestApplicationFactoryCustomizer(
         registerStandaloneComponents(constructor, element);
     }
 
-    private void registerProcessors(
-            StandardApplicationContextFactory.Configurer constructor, HartshornIntegrationTest testDecorator) {
+    private void registerProcessors(StandardApplicationContextFactory.Configurer constructor) {
+        HartshornIntegrationTest testDecorator = this.context().integrationTestDecorator();
         constructor.componentPreProcessors(
                 config -> config.addAll(this.instantiateAll(List.of(testDecorator.componentPreProcessors()))));
         constructor.componentPostProcessors(
@@ -137,7 +242,7 @@ public record IntegrationTestApplicationFactoryCustomizer(
     }
 
     private void registerTestResources(ConfigurableApplicationEnvironment.Configurer environment) {
-        Set<String> includedResources = this.testComponentSources.stream()
+        Set<String> includedResources = this.context().testComponentSources().stream()
                 .flatMap(source -> Arrays.stream(source.getAnnotations()))
                 .map(Annotation::annotationType)
                 .distinct()
@@ -145,7 +250,7 @@ public record IntegrationTestApplicationFactoryCustomizer(
                 .map(annotation -> annotation.getAnnotation(TestResourceStrategy.class))
                 .flatMap(strategy -> Arrays.stream(strategy.value()))
                 .map(OBJECT_FACTORY::create)
-                .flatMap(locator -> this.testComponentSources.stream()
+                .flatMap(locator -> this.context().testComponentSources().stream()
                         .flatMap(source -> locator.locateTestResources(source).stream()))
                 .collect(Collectors.toUnmodifiableSet());
 

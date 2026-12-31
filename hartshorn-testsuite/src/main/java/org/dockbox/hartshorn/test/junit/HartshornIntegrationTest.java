@@ -17,6 +17,7 @@
 package org.dockbox.hartshorn.test.junit;
 
 import java.lang.annotation.ElementType;
+import java.lang.annotation.Inherited;
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
@@ -56,6 +57,7 @@ import org.junit.jupiter.api.extension.Extension;
  */
 @Target({ElementType.TYPE, ElementType.METHOD})
 @Retention(RetentionPolicy.RUNTIME)
+@Inherited
 @ExtendWith({
     HartshornInjectParameterResolver.class,
     HartshornJUnitCleanupCallback.class,
@@ -153,4 +155,13 @@ public @interface HartshornIntegrationTest {
      * @return the customizers to apply
      */
     Class<? extends TestApplicationCustomizer>[] customizers() default {};
+
+    /**
+     * Whether to enable mocking in the test application. If enabled, mocking will be enabled
+     * through {@link org.dockbox.hartshorn.test.mocking.MockComponent} and
+     * {@link org.dockbox.hartshorn.test.mocking.SpyComponent}.
+     *
+     * @return whether mocking is enabled in the test application
+     */
+    boolean enableMocking() default true;
 }

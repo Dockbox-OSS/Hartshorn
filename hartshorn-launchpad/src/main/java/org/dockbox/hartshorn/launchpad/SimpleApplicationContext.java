@@ -73,12 +73,14 @@ public class SimpleApplicationContext extends DelegatingApplicationContext {
 
     private static final Logger LOG = LoggerFactory.getLogger(SimpleApplicationContext.class);
     private final DependencyGraphInitializer dependencyGraphInitializer;
+    private final Customizer<ApplicationContext> beforeReleaseCustomizer;
 
     public SimpleApplicationContext(
             SingleElementContext<? extends ApplicationEnvironment> initializerContext, Configurer configurer) {
         super(initializerContext, configurer);
         this.dependencyGraphInitializer =
                 configurer.dependencyGraphInitializer.initialize(initializerContext.transform(this));
+        this.beforeReleaseCustomizer = configurer.beforeReleaseCustomizer;
     }
 
     @Override
@@ -110,6 +112,8 @@ public class SimpleApplicationContext extends DelegatingApplicationContext {
         } catch (ApplicationException e) {
             throw new ComponentInitializationException("Failed to initialize components", e);
         }
+
+        this.beforeReleaseCustomizer.configure(this);
         this.initializePostProcessors();
         this.processComponents(containers);
 
@@ -214,6 +218,20 @@ public class SimpleApplicationContext extends DelegatingApplicationContext {
                 }));
             });
         });
+
+        private Customizer<ApplicationContext> beforeReleaseCustomizer = Customizer.useDefaults();
+
+        /**
+         * Configures the 'before release' customizer to use the given {@link Customizer}. This customizer is executed
+         * after components are initialized, but before processing and activation is performed.
+         *
+         * @param beforeReleaseCustomizer the customizer to use before release
+         * @return the current instance
+         */
+        public Configurer beforeReleaseCustomizer(Customizer<ApplicationContext> beforeReleaseCustomizer) {
+            this.beforeReleaseCustomizer = beforeReleaseCustomizer.compose(this.beforeReleaseCustomizer);
+            return this;
+        }
 
         /**
          * Configures the dependency graph initializer to use the given

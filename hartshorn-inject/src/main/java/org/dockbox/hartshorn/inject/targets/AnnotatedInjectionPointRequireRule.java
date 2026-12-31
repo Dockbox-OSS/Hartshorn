@@ -40,7 +40,7 @@ public class AnnotatedInjectionPointRequireRule implements RequireInjectionPoint
     @Override
     public boolean isRequired(InjectionPoint injectionPoint) {
         return injectionPoint
-                .injectionPoint()
+                .annotatedElement()
                 .annotations()
                 .get(Required.class)
                 .map(Required::value)

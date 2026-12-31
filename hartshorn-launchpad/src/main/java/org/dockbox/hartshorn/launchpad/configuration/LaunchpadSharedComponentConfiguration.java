@@ -115,7 +115,7 @@ public class LaunchpadSharedComponentConfiguration {
 
     private Logger loggerForInjectionPoint(InjectionPoint injectionPoint, Supplier<String> defaultNameSupplier) {
         String name = injectionPoint
-                .injectionPoint()
+                .annotatedElement()
                 .annotations()
                 .get(LoggerMeta.class)
                 .map(meta -> {

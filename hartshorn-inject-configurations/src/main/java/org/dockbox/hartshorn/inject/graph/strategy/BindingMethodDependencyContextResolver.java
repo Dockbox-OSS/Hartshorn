@@ -23,7 +23,6 @@ import org.dockbox.hartshorn.inject.ComponentKey;
 import org.dockbox.hartshorn.inject.ComponentRequestContext;
 import org.dockbox.hartshorn.inject.InjectionCapableApplication;
 import org.dockbox.hartshorn.inject.annotations.CompositeMember;
-import org.dockbox.hartshorn.inject.annotations.Priority;
 import org.dockbox.hartshorn.inject.annotations.configuration.BindingAlias;
 import org.dockbox.hartshorn.inject.annotations.configuration.Binds;
 import org.dockbox.hartshorn.inject.annotations.configuration.Scoped;
@@ -100,8 +99,7 @@ public class BindingMethodDependencyContextResolver implements DependencyContext
                 this.application.environment().componentKeyResolver().resolve(declaration), ComponentKey.class);
         Set<ComponentKey<?>> dependencies = this.declarationDependencyResolver.dependencies(context);
 
-        int priority = this.resolvePriority(declaration);
-
+        int priority = this.application.environment().priorityResolver().resolve(declaration);
         PrototypeInstantiationStrategy<T> supplier =
                 new BindingPrototypeInstantiationStrategyAdapter<>(application, declaration, priority);
 
@@ -117,10 +115,6 @@ public class BindingMethodDependencyContextResolver implements DependencyContext
                 .lifecycleType(bindingDecorator.lifecycle())
                 .processAfterInitialization(bindingDecorator.processAfterInitialization())
                 .build();
-    }
-
-    private int resolvePriority(AnnotatedElementView view) {
-        return view.annotations().get(Priority.class).map(Priority::value).orElse(Priority.DEFAULT_PRIORITY);
     }
 
     private ScopeKey resolveComponentScope(AnnotatedElementView view) {

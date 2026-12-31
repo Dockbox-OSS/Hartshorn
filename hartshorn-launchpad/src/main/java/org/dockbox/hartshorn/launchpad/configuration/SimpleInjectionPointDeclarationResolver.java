@@ -35,11 +35,11 @@ public class SimpleInjectionPointDeclarationResolver implements InjectionPointDe
 
     @Override
     public TypeView<?> resolve(InjectionPoint injectionPoint) {
-        return switch (injectionPoint.injectionPoint()) {
+        return switch (injectionPoint.annotatedElement()) {
             case ExecutableElementView<?> executableElementView -> executableElementView.declaredBy();
             case FieldView<?, ?> fieldView -> fieldView.declaredBy();
             case ParameterView<?> parameterView -> parameterView.declaredBy().declaredBy();
-            default -> throw new IllegalStateException("Unexpected value: " + injectionPoint.injectionPoint());
+            default -> throw new IllegalStateException("Unexpected value: " + injectionPoint.annotatedElement());
         };
     }
 }

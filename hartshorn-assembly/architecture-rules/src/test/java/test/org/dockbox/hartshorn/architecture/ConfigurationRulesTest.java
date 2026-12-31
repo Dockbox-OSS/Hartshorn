@@ -54,6 +54,9 @@ public class ConfigurationRulesTest {
     @ArchTest
     static final ArchRule bindingsShouldHavePriority = methods()
             .that()
+            .areDeclaredInClassesThat()
+            .resideOutsideOfPackage("test..")
+            .and()
             .areAnnotatedWith(Singleton.class)
             .or()
             .areAnnotatedWith(Prototype.class)
@@ -75,6 +78,9 @@ public class ConfigurationRulesTest {
     @ArchTest
     static final ArchRule bindingsShouldOnlyBeInConfigurationClasses = methods()
             .that()
+            .areDeclaredInClassesThat()
+            .resideOutsideOfPackage("test..")
+            .and()
             .areAnnotatedWith(Singleton.class)
             .or()
             .areAnnotatedWith(Prototype.class)

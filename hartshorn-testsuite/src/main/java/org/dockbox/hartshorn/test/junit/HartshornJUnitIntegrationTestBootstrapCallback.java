@@ -20,7 +20,6 @@ import java.lang.reflect.AnnotatedElement;
 import java.lang.reflect.Method;
 import org.dockbox.hartshorn.launchpad.ApplicationContext;
 import org.dockbox.hartshorn.test.HartshornIntegrationTestInitializer;
-import org.dockbox.hartshorn.util.ApplicationException;
 import org.junit.jupiter.api.extension.BeforeAllCallback;
 import org.junit.jupiter.api.extension.BeforeEachCallback;
 import org.junit.jupiter.api.extension.ExtensionContext;
@@ -40,7 +39,7 @@ import org.junit.jupiter.api.extension.ExtensionContext;
 public class HartshornJUnitIntegrationTestBootstrapCallback implements BeforeAllCallback, BeforeEachCallback {
 
     @Override
-    public void beforeEach(ExtensionContext context) throws ApplicationException {
+    public void beforeEach(ExtensionContext context) {
         Class<?> testClass = context.getTestClass().orElse(null);
         Object testInstance = context.getTestInstance().orElse(null);
         Method testMethod = context.getTestMethod().orElse(null);
@@ -48,7 +47,7 @@ public class HartshornJUnitIntegrationTestBootstrapCallback implements BeforeAll
     }
 
     @Override
-    public void beforeAll(ExtensionContext context) throws ApplicationException {
+    public void beforeAll(ExtensionContext context) {
         if (JUnitTestUtilities.isClassLifecycle(context)) {
             Class<?> testClass = context.getTestClass().orElse(null);
             Object testInstance = context.getTestInstance().orElse(null);
@@ -65,14 +64,14 @@ public class HartshornJUnitIntegrationTestBootstrapCallback implements BeforeAll
      * @param testInstance the test instance
      * @param testComponentSources optional sources of test components, such as test methods
      */
-    protected void beforeLifecycle(
+    protected <T> void beforeLifecycle(
             ExtensionContext context,
-            Class<?> testClass,
+            Class<T> testClass,
             Object testInstance,
             AnnotatedElement... testComponentSources) {
         HartshornIntegrationTestInitializer initializer = new HartshornIntegrationTestInitializer();
         ApplicationContext applicationContext =
-                initializer.createTestApplicationContext(testClass, testInstance, testComponentSources);
+                initializer.createTestApplicationContext(testClass, testClass.cast(testInstance), testComponentSources);
         HartshornJUnitNamespace.application(context, applicationContext);
     }
 }

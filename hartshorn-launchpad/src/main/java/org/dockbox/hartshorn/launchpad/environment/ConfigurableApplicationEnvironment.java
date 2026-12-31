@@ -25,10 +25,12 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;
 import org.dockbox.hartshorn.context.SingleElementContext;
+import org.dockbox.hartshorn.inject.AnnotatedInjectionPriorityResolver;
 import org.dockbox.hartshorn.inject.ComponentKey;
 import org.dockbox.hartshorn.inject.ComponentKeyResolver;
 import org.dockbox.hartshorn.inject.ExceptionHandler;
 import org.dockbox.hartshorn.inject.ImmutableInjectorConfiguration;
+import org.dockbox.hartshorn.inject.InjectionPriorityResolver;
 import org.dockbox.hartshorn.inject.InjectorConfiguration;
 import org.dockbox.hartshorn.inject.LoggingExceptionHandler;
 import org.dockbox.hartshorn.inject.StandardAnnotationComponentKeyResolver;
@@ -119,6 +121,7 @@ public final class ConfigurableApplicationEnvironment
     private final ConditionMatcher conditionMatcher;
 
     private final ComponentInjectionPointsResolver injectionPointsResolver;
+    private final InjectionPriorityResolver priorityResolver;
     private final ComponentKeyResolver componentKeyResolver;
     private final EnvironmentTypeResolver typeResolver;
     private final PropertyRegistry propertyRegistry;
@@ -143,6 +146,7 @@ public final class ConfigurableApplicationEnvironment
         this.fileSystemProvider = this.configure(environmentInitializerContext, configurer.applicationFSProvider);
         this.classPathResourceLocator =
                 this.configure(environmentInitializerContext, configurer.classpathResourceLocator);
+        this.priorityResolver = this.configure(environmentInitializerContext, configurer.priorityResolver);
         this.injectionPointsResolver =
                 this.configure(environmentInitializerContext, configurer.injectionPointsResolver);
         this.componentKeyResolver = this.configure(environmentInitializerContext, configurer.componentKeyResolver);
@@ -222,6 +226,11 @@ public final class ConfigurableApplicationEnvironment
     @Override
     public ExceptionHandler exceptionHandler() {
         return this.exceptionHandler;
+    }
+
+    @Override
+    public InjectionPriorityResolver priorityResolver() {
+        return this.priorityResolver;
     }
 
     /**
@@ -459,12 +468,16 @@ public final class ConfigurableApplicationEnvironment
         private ContextualInitializer<ApplicationEnvironment, Boolean> isBuildEnvironment =
                 ContextualInitializer.of(_ -> BuildEnvironmentPredicate.isBuildEnvironment());
 
+        private ContextualInitializer<ApplicationEnvironment, InjectionPriorityResolver> priorityResolver =
+                ContextualInitializer.of(AnnotatedInjectionPriorityResolver::new);
+
         private ContextualInitializer<ApplicationEnvironment, ComponentInjectionPointsResolver>
                 injectionPointsResolver = ContextualInitializer.defer(
                         () -> MethodsAndFieldsInjectionPointResolver.create(Customizer.useDefaults()));
 
         private ContextualInitializer<ApplicationEnvironment, ComponentKeyResolver> componentKeyResolver =
-                ContextualInitializer.of(StandardAnnotationComponentKeyResolver::new);
+                ContextualInitializer.of(
+                        environment -> new StandardAnnotationComponentKeyResolver(environment.priorityResolver()));
 
         private ContextualInitializer<ApplicationEnvironment, ResourceLookup> resourceLookup =
                 StrategyResourceLookup.create(Customizer.useDefaults());
@@ -752,6 +765,32 @@ public final class ConfigurableApplicationEnvironment
          */
         public Configurer isBuildEnvironment(boolean isBuildEnvironment) {
             return this.isBuildEnvironment(ContextualInitializer.of(isBuildEnvironment));
+        }
+
+        /**
+         * Sets the {@link InjectionPriorityResolver} to use. The {@link InjectionPriorityResolver} is
+         * responsible for determining the priority of injection points.
+         *
+         * @param priorityResolver the {@link InjectionPriorityResolver} to use
+         *
+         * @return the current {@link Configurer} instance
+         */
+        public Configurer priorityResolver(InjectionPriorityResolver priorityResolver) {
+            return this.priorityResolver(ContextualInitializer.of(priorityResolver));
+        }
+
+        /**
+         * Sets the {@link InjectionPriorityResolver} to use. The {@link InjectionPriorityResolver} is
+         * responsible for determining the priority of injection points.
+         *
+         * @param priorityResolver the {@link InjectionPriorityResolver} to use
+         *
+         * @return the current {@link Configurer} instance
+         */
+        public Configurer priorityResolver(
+                ContextualInitializer<ApplicationEnvironment, InjectionPriorityResolver> priorityResolver) {
+            this.priorityResolver = priorityResolver;
+            return this;
         }
 
         /**

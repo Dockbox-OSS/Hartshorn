@@ -16,12 +16,16 @@
 
 package org.dockbox.hartshorn.util.configure;
 
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
+import java.util.Objects;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.stream.Stream;
 import org.dockbox.hartshorn.context.DefaultContext;
 import org.dockbox.hartshorn.context.SingleElementContext;
+import org.dockbox.hartshorn.util.configure.RegistrationOrder.Constraint;
+import org.dockbox.hartshorn.util.configure.RegistrationOrder.Entry;
 
 /**
  * A {@link Configurer} that can be used to configure a collection of objects. Each object is
@@ -37,7 +41,7 @@ import org.dockbox.hartshorn.context.SingleElementContext;
  */
 public class StreamableConfigurer<I, T> extends DefaultContext implements Configurer {
 
-    private final List<ContextualInitializer<I, T>> objects = new CopyOnWriteArrayList<>();
+    private final List<Entry<ContextualInitializer<I, T>>> objects = new CopyOnWriteArrayList<>();
 
     /**
      * Creates a new {@link StreamableConfigurer} instance. Protected to prevent direct
@@ -50,7 +54,6 @@ public class StreamableConfigurer<I, T> extends DefaultContext implements Config
      *
      * @param <I> the type of the input
      * @param <T> the type of the output
-     *
      * @return the new instance
      */
     public static <I, T> StreamableConfigurer<I, T> empty() {
@@ -63,9 +66,8 @@ public class StreamableConfigurer<I, T> extends DefaultContext implements Config
      * value.
      *
      * @param objects the objects to add
-     * @param <I> the type of the input
-     * @param <O> the type of the output
-     *
+     * @param <I>     the type of the input
+     * @param <O>     the type of the output
      * @return the new instance
      */
     @SafeVarargs
@@ -80,9 +82,8 @@ public class StreamableConfigurer<I, T> extends DefaultContext implements Config
      * value.
      *
      * @param objects the objects to add
-     * @param <I> the type of the input
-     * @param <O> the type of the output
-     *
+     * @param <I>     the type of the input
+     * @param <O>     the type of the output
      * @return the new instance
      */
     public static <I, O> StreamableConfigurer<I, O> of(Iterable<? extends O> objects) {
@@ -95,9 +96,8 @@ public class StreamableConfigurer<I, T> extends DefaultContext implements Config
      * initializer will be added as the only initializer to the configurer.
      *
      * @param initializer the initializer to add
-     * @param <I> the type of the input
-     * @param <O> the type of the output
-     *
+     * @param <I>         the type of the input
+     * @param <O>         the type of the output
      * @return the new instance
      */
     public static <I, O> StreamableConfigurer<I, O> ofInitializer(ContextualInitializer<I, O> initializer) {
@@ -106,15 +106,56 @@ public class StreamableConfigurer<I, T> extends DefaultContext implements Config
     }
 
     /**
+     * Starts a registration identified by its exact class.
+     *
+     * @param type the class of the registration
+     * @param <S> the value type associated with the key
+     */
+    public <S extends T> Registration<S> register(Class<S> type) {
+        return this.register(RegistrationKey.of(type));
+    }
+
+    /**
+     * Starts a registration. Its key must be unique when added.
+     *
+     * @param key the key of the registration
+     * @param <S> the value type associated with the key
+     */
+    public <S extends T> Registration<S> register(RegistrationKey<S> key) {
+        return new Registration<>(Objects.requireNonNull(key));
+    }
+
+    /**
+     * Removes the registration identified by this exact class, if present.
+     *
+     * @param type the class of the registration
+     */
+    public StreamableConfigurer<I, T> removeRegistration(Class<? extends T> type) {
+        return this.removeRegistration(RegistrationKey.of(type));
+    }
+
+    /**
+     * Removes the registration identified by this key, if present.
+     *
+     * @param key the key of the registration
+     */
+    public StreamableConfigurer<I, T> removeRegistration(RegistrationKey<? extends T> key) {
+        Objects.requireNonNull(key);
+        synchronized (this.objects) {
+            this.objects.removeIf(entry -> key.equals(entry.key()));
+        }
+        return this;
+    }
+
+    /**
      * Adds the given object to the configurer. The object is expected to be fully configured, and
      * will not be modified by the configurer or a given input value.
      *
      * @param object the object to add
-     *
      * @return the configurer
      */
     public StreamableConfigurer<I, T> add(T object) {
-        this.objects.add(ContextualInitializer.of(object));
+        this.objects.add(new Entry<>(ContextualInitializer.of(object)));
         return this;
     }
 
@@ -125,11 +166,10 @@ public class StreamableConfigurer<I, T> extends DefaultContext implements Config
      * input value.
      *
      * @param initializer the initializer to add
-     *
      * @return the configurer
      */
     public StreamableConfigurer<I, T> add(Initializer<T> initializer) {
-        this.objects.add(ContextualInitializer.of(initializer));
+        this.objects.add(new Entry<>(ContextualInitializer.of(initializer)));
         return this;
     }
 
@@ -137,11 +177,10 @@ public class StreamableConfigurer<I, T> extends DefaultContext implements Config
      * Adds the given initializer to the configurer.
      *
      * @param initializer the initializer to add
-     *
      * @return the configurer
      */
     public StreamableConfigurer<I, T> add(ContextualInitializer<I, T> initializer) {
-        this.objects.add(initializer);
+        this.objects.add(new Entry<>(initializer));
         return this;
     }
 
@@ -150,7 +189,6 @@ public class StreamableConfigurer<I, T> extends DefaultContext implements Config
      *
      * @param index the index at which to insert the object
      * @param object the object to insert
-     *
      * @return the configurer
      */
     public StreamableConfigurer<I, T> insert(int index, T object) {
@@ -162,7 +200,6 @@ public class StreamableConfigurer<I, T> extends DefaultContext implements Config
      *
      * @param index the index at which to insert the initializer
      * @param initializer the initializer to insert
-     *
      * @return the configurer
      */
     public StreamableConfigurer<I, T> insert(int index, Initializer<T> initializer) {
@@ -174,14 +211,15 @@ public class StreamableConfigurer<I, T> extends DefaultContext implements Config
      *
      * @param index the index at which to insert the initializer
      * @param initializer the initializer to insert
-     *
      * @return the configurer
      */
     public StreamableConfigurer<I, T> insert(int index, ContextualInitializer<I, T> initializer) {
-        if (index < 0 || index > this.objects.size()) {
-            throw new IndexOutOfBoundsException("Index out of bounds: " + index);
+        synchronized (this.objects) {
+            if (index < 0 || index > this.objects.size()) {
+                throw new IndexOutOfBoundsException("Index out of bounds: " + index);
+            }
+            this.objects.add(index, new Entry<>(initializer));
         }
-        this.objects.add(index, initializer);
         return this;
     }
 
@@ -190,7 +228,6 @@ public class StreamableConfigurer<I, T> extends DefaultContext implements Config
      * and will not be modified by the configurer or a given input value.
      *
      * @param objects the objects to add
-     *
      * @return the configurer
      */
     @SafeVarargs
@@ -206,7 +243,6 @@ public class StreamableConfigurer<I, T> extends DefaultContext implements Config
      * and will not be modified by the configurer or a given input value.
      *
      * @param objects the objects to add
-     *
      * @return the configurer
      */
     public StreamableConfigurer<I, T> addAll(Collection<T> objects) {
@@ -223,7 +259,6 @@ public class StreamableConfigurer<I, T> extends DefaultContext implements Config
      * a given input value.
      *
      * @param initializers the initializers to add
-     *
      * @return the configurer
      */
     @SafeVarargs
@@ -238,7 +273,6 @@ public class StreamableConfigurer<I, T> extends DefaultContext implements Config
      * Adds all given initializers to the configurer.
      *
      * @param initializers the initializers to add
-     *
      * @return the configurer
      */
     @SafeVarargs
@@ -254,7 +288,6 @@ public class StreamableConfigurer<I, T> extends DefaultContext implements Config
      * and will not be modified by the configurer or a given input value.
      *
      * @param objects the objects to add
-     *
      * @return the configurer
      */
     public StreamableConfigurer<I, T> addAll(Iterable<? extends T> objects) {
@@ -269,11 +302,17 @@ public class StreamableConfigurer<I, T> extends DefaultContext implements Config
      * configurer, no action is taken.
      *
      * @param initializer the initializer to remove
-     *
      * @return the configurer
      */
     public StreamableConfigurer<I, T> remove(ContextualInitializer<I, T> initializer) {
-        this.objects.remove(initializer);
+        synchronized (this.objects) {
+            for (Entry<ContextualInitializer<I, T>> entry : this.objects) {
+                if (Objects.equals(initializer, entry.value()) || Objects.equals(initializer, entry.source())) {
+                    this.objects.remove(entry);
+                    break;
+                }
+            }
+        }
         return this;
     }
 
@@ -283,29 +322,164 @@ public class StreamableConfigurer<I, T> extends DefaultContext implements Config
      * @return the configurer
      */
     public StreamableConfigurer<I, T> clear() {
-        this.objects.clear();
+        synchronized (this.objects) {
+            this.objects.clear();
+        }
         return this;
     }
 
     /**
-     * Returns a {@link Stream} of all initializers in the configurer.
+     * Returns a snapshot of initializers in dependency order. Among eligible registrations,
+     * those following the most recently emitted explicit after-target take priority.
+     * Ties use original list position. Indexed insertion refers to the underlying list.
      *
      * @return a stream of all initializers
+     * @throws IllegalStateException if a required target is missing or ordering is cyclic
      */
     public Stream<ContextualInitializer<I, T>> stream() {
-        return this.objects.stream();
+        return RegistrationOrder.resolve(List.copyOf(this.objects)).stream().map(Entry::value);
     }
 
     /**
-     * Initializes all objects in the configurer with the given input value. No guarantees are made
-     * about the order in which the objects are initialized, or about the presence of duplicates and
-     * {@code null} values in the result.
+     * Initializes all objects in the configurer with the given input value. Initializers run in stream order.
+     * Duplicate and {@code null} values are permitted in the result.
      *
      * @param input the input value
-     *
      * @return a list of all initialized objects
      */
     public List<T> initialize(SingleElementContext<? extends I> input) {
         return this.stream().map(resolver -> resolver.initialize(input)).toList();
+    }
+
+    /**
+     * Collects ordering constraints until add is called. Targets can be registered later.
+     * After constraints prefer placement immediately after their target when dependencies allow.
+     * Before constraints only require precedence. The builder is thread-confined.
+     *
+     * @param <S> the value type associated with the key
+     *
+     * @since 0.8.0
+     *
+     * @author Guus Lieben
+     */
+    public final class Registration<S extends T> {
+
+        private final RegistrationKey<S> key;
+        private final List<Constraint> constraints = new ArrayList<>();
+
+        private Registration(RegistrationKey<S> key) {
+            this.key = key;
+        }
+
+        /**
+         * Orders this registration before the target. A missing target fails at stream creation.
+         *
+         * @param target the target to order before
+         */
+        public Registration<S> before(Class<? extends T> target) {
+            return this.before(RegistrationKey.of(target));
+        }
+
+        /**
+         * Orders this registration before the target. A missing target fails at stream creation.
+         *
+         * @param target the target to order before
+         */
+        public Registration<S> before(RegistrationKey<? extends T> target) {
+            this.constraints.add(new Constraint(Objects.requireNonNull(target), true, false));
+            return this;
+        }
+
+        /**
+         * Orders this registration before the target if present.
+         *
+         * @param target the target to order before
+         */
+        public Registration<S> beforeIfPresent(Class<? extends T> target) {
+            return this.beforeIfPresent(RegistrationKey.of(target));
+        }
+
+        /**
+         * Orders this registration before the target if present.
+         *
+         * @param target the target to order before
+         */
+        public Registration<S> beforeIfPresent(RegistrationKey<? extends T> target) {
+            this.constraints.add(new Constraint(Objects.requireNonNull(target), true, true));
+            return this;
+        }
+
+        /**
+         * Orders this registration after the target. A missing target fails at stream creation.
+         *
+         * @param target the target to order after
+         */
+        public Registration<S> after(Class<? extends T> target) {
+            return this.after(RegistrationKey.of(target));
+        }
+
+        /**
+         * Orders this registration after the target. A missing target fails at stream creation.
+         *
+         * @param target the target to order after
+         */
+        public Registration<S> after(RegistrationKey<? extends T> target) {
+            this.constraints.add(new Constraint(Objects.requireNonNull(target), false, false));
+            return this;
+        }
+
+        /**
+         * Orders this registration after the target if present.
+         *
+         * @param target the target to order after
+         */
+        public Registration<S> afterIfPresent(Class<? extends T> target) {
+            return this.afterIfPresent(RegistrationKey.of(target));
+        }
+
+        /**
+         * Orders this registration after the target if present.
+         *
+         * @param target the target to order after
+         */
+        public Registration<S> afterIfPresent(RegistrationKey<? extends T> target) {
+            this.constraints.add(new Constraint(Objects.requireNonNull(target), false, true));
+            return this;
+        }
+
+        /**
+         * Registers an existing object.
+         *
+         * @param object the object to register
+         */
+        public StreamableConfigurer<I, T> add(S object) {
+            return this.add(ContextualInitializer.of(object));
+        }
+
+        /**
+         * Registers a lazy initializer that ignores the context.
+         *
+         * @param initializer the initializer to register
+         */
+        public StreamableConfigurer<I, T> add(Initializer<? extends S> initializer) {
+            Objects.requireNonNull(initializer);
+            return this.add(_ -> initializer.initialize());
+        }
+
+        /**
+         * Commits this registration without invoking the initializer.
+         *
+         * @param initializer the initializer to register
+         */
+        public StreamableConfigurer<I, T> add(ContextualInitializer<I, ? extends S> initializer) {
+            Objects.requireNonNull(initializer);
+            synchronized (objects) {
+                if (objects.stream().anyMatch(entry -> this.key.equals(entry.key()))) {
+                    throw new IllegalArgumentException("Duplicate registration: " + this.key);
+                }
+                objects.add(new Entry<>(this.key, initializer::initialize, initializer, this.constraints));
+            }
+            return StreamableConfigurer.this;
+        }
     }
 }
