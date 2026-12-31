@@ -25,8 +25,8 @@ import test.org.dockbox.hartshorn.test.scan.exclude.ExcludedComponent;
 import test.org.dockbox.hartshorn.test.scan.include.IncludedComponent;
 
 @HartshornIntegrationTest(
-        excludePackages = {"test.org.dockbox.hartshorn.testsuite.excluding.scan.exclude"},
-        includePackages = {"test.org.dockbox.hartshorn.testsuite.excluding.scan"},
+        excludePackages = {"test.org.dockbox.hartshorn.test.scan.exclude"},
+        includePackages = {"test.org.dockbox.hartshorn.test.scan.include"},
         includeBasePackages = false)
 public class PackageExcludeTests {
 
