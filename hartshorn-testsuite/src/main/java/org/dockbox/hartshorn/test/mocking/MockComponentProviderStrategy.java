@@ -25,7 +25,6 @@ import org.dockbox.hartshorn.inject.provider.ObjectContainer;
 import org.dockbox.hartshorn.inject.provider.strategy.ComponentProviderStrategy;
 import org.dockbox.hartshorn.inject.provider.strategy.ComponentProviderStrategyChain;
 import org.dockbox.hartshorn.util.ApplicationException;
-import org.mockito.Mockito;
 
 public class MockComponentProviderStrategy implements ComponentProviderStrategy {
 
@@ -53,7 +52,8 @@ public class MockComponentProviderStrategy implements ComponentProviderStrategy 
             // Lifecycle of the mock should match the definition, similar to a simplified binding
             // definition. Lifecycle is provided as hint, post-processing is expected to handle
             // actual caching and lifecycle management where needed.
-            return ComponentObjectContainer.ofLifecycleType(Mockito.mock(componentKey.type()), definition.lifecycle());
+            return ComponentObjectContainer.ofLifecycleType(
+                    context.provider().mock(componentKey.type()), definition.lifecycle());
         }
         return chain.get(componentKey, requestContext);
     }

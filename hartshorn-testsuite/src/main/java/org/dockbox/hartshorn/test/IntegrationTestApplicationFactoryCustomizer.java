@@ -111,24 +111,28 @@ public record IntegrationTestApplicationFactoryCustomizer(IntegrationTestContext
             environment.applicationFSProvider(new TemporaryFileSystemProvider());
             environment.applicationContext(SimpleApplicationContext.create(application -> {
                 application.defaultBindings(this::configureDefaultBindings);
-                application.componentProvider(HierarchicalComponentProviderOrchestrator.create(orchestrator -> {
-                    orchestrator.componentProviderStrategies(strategies -> {
-                        strategies
-                                .register(MockComponentProviderStrategy.class)
-                                .afterIfPresent(SingletonCacheComponentProviderStrategy.class)
-                                .beforeIfPresent(InstantiationStrategyComponentProviderStrategy.class)
-                                .beforeIfPresent(UnboundPrototypeComponentProviderStrategy.class)
-                                .add(new MockComponentProviderStrategy());
-                    });
-                }));
-                application.beforeReleaseCustomizer(this::configureMockComponents);
+                if (this.context().integrationTestDecorator().enableMocking()) {
+                    application.componentProvider(HierarchicalComponentProviderOrchestrator.create(orchestrator -> {
+                        orchestrator.componentProviderStrategies(strategies -> {
+                            strategies
+                                    .register(MockComponentProviderStrategy.class)
+                                    .afterIfPresent(SingletonCacheComponentProviderStrategy.class)
+                                    .beforeIfPresent(InstantiationStrategyComponentProviderStrategy.class)
+                                    .beforeIfPresent(UnboundPrototypeComponentProviderStrategy.class)
+                                    .add(new MockComponentProviderStrategy());
+                        });
+                    }));
+                    application.beforeReleaseCustomizer(this::configureMockComponents);
+                }
                 this.context().applicationCustomizer().customizeApplication(application);
             }));
 
-            environment.injectionPointsResolver(ContextualInitializer.defer(
-                    () -> MethodsAndFieldsInjectionPointResolver.create(resolver -> {
-                        resolver.annotations(MockComponent.class, SpyComponent.class);
-                    })));
+            if (this.context().integrationTestDecorator().enableMocking()) {
+                environment.injectionPointsResolver(ContextualInitializer.defer(
+                        () -> MethodsAndFieldsInjectionPointResolver.create(resolver -> {
+                            resolver.annotations(MockComponent.class, SpyComponent.class);
+                        })));
+            }
 
             environment.propertyRegistryFactory(EnvironmentProfilesPropertyRegistryFactory.create(
                     propertyRegistryFactory -> {

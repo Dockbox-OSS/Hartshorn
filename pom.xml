@@ -75,9 +75,12 @@
         <module>hartshorn-web-jetty</module>
         <module>hartshorn-test-assertions</module>
         <module>hartshorn-testsuite</module>
+        <module>hartshorn-testsuite-mockito</module>
+        <module>hartshorn-testsuite-mockk</module>
         <module>hartshorn-proxy-test-fixtures</module>
         <module>hartshorn-introspect-test-fixtures</module>
         <module>hartshorn-web-test-fixtures</module>
+        <module>hartshorn-testsuite-mock-test-fixtures</module>
         <module>hartshorn-support</module>
         <module>hartshorn-launchpad-kotlin-extensions</module>
         <module>hartshorn-launchpad-starter</module>

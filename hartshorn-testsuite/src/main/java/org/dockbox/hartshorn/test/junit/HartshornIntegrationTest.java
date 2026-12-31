@@ -34,6 +34,9 @@ import org.dockbox.hartshorn.launchpad.launch.StandardApplicationBuilder;
 import org.dockbox.hartshorn.launchpad.launch.StandardApplicationContextFactory;
 import org.dockbox.hartshorn.test.TestApplicationCustomizer;
 import org.dockbox.hartshorn.test.annotations.TestResourceStrategy;
+import org.dockbox.hartshorn.test.mocking.MockComponent;
+import org.dockbox.hartshorn.test.mocking.MockProvider;
+import org.dockbox.hartshorn.test.mocking.SpyComponent;
 import org.dockbox.hartshorn.test.resources.TestPropertiesTestResourceLocator;
 import org.dockbox.hartshorn.util.configure.Customizer;
 import org.dockbox.hartshorn.util.introspect.annotations.Extends;
@@ -158,8 +161,9 @@ public @interface HartshornIntegrationTest {
 
     /**
      * Whether to enable mocking in the test application. If enabled, mocking will be enabled
-     * through {@link org.dockbox.hartshorn.test.mocking.MockComponent} and
-     * {@link org.dockbox.hartshorn.test.mocking.SpyComponent}.
+     * through {@link MockComponent} and {@link SpyComponent}. Using either annotation requires a
+     * {@link MockProvider} on the test classpath, such as
+     * {@code hartshorn-testsuite-mockito}.
      *
      * @return whether mocking is enabled in the test application
      */

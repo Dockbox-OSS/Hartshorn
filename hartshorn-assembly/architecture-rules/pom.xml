@@ -205,6 +205,26 @@
             <classifier>tests</classifier>
         </dependency>
         <dependency>
+            <groupId>org.dockbox.hartshorn</groupId>
+            <artifactId>hartshorn-testsuite-mockito</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.dockbox.hartshorn</groupId>
+            <artifactId>hartshorn-testsuite-mockito</artifactId>
+            <version>${revision}</version>
+            <classifier>tests</classifier>
+        </dependency>
+        <dependency>
+            <groupId>org.dockbox.hartshorn</groupId>
+            <artifactId>hartshorn-testsuite-mockk</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.dockbox.hartshorn</groupId>
+            <artifactId>hartshorn-testsuite-mockk</artifactId>
+            <version>${revision}</version>
+            <classifier>tests</classifier>
+        </dependency>
+        <dependency>
             <groupId>com.tngtech.archunit</groupId>
             <artifactId>archunit-junit6</artifactId>
             <version>1.5.0</version>

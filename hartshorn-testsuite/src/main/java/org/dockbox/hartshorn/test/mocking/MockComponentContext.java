@@ -22,8 +22,11 @@ import org.dockbox.hartshorn.context.DefaultContext;
 import org.dockbox.hartshorn.inject.ComponentKey;
 import org.dockbox.hartshorn.inject.ContextKey;
 import org.dockbox.hartshorn.inject.provider.LifecycleType;
+import org.dockbox.hartshorn.spi.DiscoveryService;
+import org.dockbox.hartshorn.spi.ServiceDiscoveryException;
 import org.dockbox.hartshorn.util.introspect.view.FieldView;
 import org.dockbox.hartshorn.util.option.Option;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Context for managing mock components within the application.
@@ -79,6 +82,35 @@ public class MockComponentContext extends DefaultContext {
     }
 
     private final Set<ComponentDefinition<?>> mocks = new HashSet<>();
+    private @Nullable MockProvider provider;
+
+    /**
+     * Retrieves the current mock provider, discovering it if necessary.
+     *
+     * @return the active mock provider
+     */
+    public synchronized MockProvider provider() {
+        if (this.provider == null) {
+            try {
+                this.provider = DiscoveryService.instance().discover(MockProvider.class);
+            } catch (ServiceDiscoveryException e) {
+                throw new IllegalStateException(
+                        "Expected exactly one MockProvider on the test classpath (for example, "
+                                + "hartshorn-testsuite-mockito). " + e.getMessage(),
+                        e);
+            }
+        }
+        return this.provider;
+    }
+
+    /**
+     * Clears the caches of the current provider, if any was active.
+     */
+    public synchronized void clearCaches() {
+        if (this.provider != null) {
+            this.provider.clearCaches();
+        }
+    }
 
     /**
      * Adds a mock component definition to the context.
